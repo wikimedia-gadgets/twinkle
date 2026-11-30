@@ -424,43 +424,43 @@ Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction
 					ns.append({ type: 'option', label: name, value: number });
 				}
 			});
-			const partialblockoptions = [{
-				checked: Twinkle.block.field_block_options.create,
-				label: 'Creating pages',
-				name: 'create',
-				value: '1',
-				tooltip: 'Creating new pages and uploading new files'
-			},
-			{
-				checked: Twinkle.block.field_block_options.move,
-				label: 'Moving pages and files',
-				name: 'move',
-				value: '1'
-			},
-			{
-				checked: Twinkle.block.field_block_options.thanks,
-				label: 'Sending thanks',
-				name: 'thanks',
-				value: '1'
-			},
-			{
-				checked: Twinkle.block.field_block_options.upload,
-				label: 'Uploading files',
-				name: 'upload',
-				value: '1',
-				tooltip: 'Uploading files (including overwriting files)'
-			}];
-			const pbo = fieldBlockOptions.append({
+			const partialBlockOptions = fieldBlockOptions.append({
 				type: 'div',
 				name: 'partialblockoptions_label',
 				label: 'Also block from:',
 				style: 'margin-bottom:5px;'
 			});
-			pbo.append({
+			const partialBlockOptionList = [{
+				checked: Twinkle.block.field_block_options.create,
+				label: 'Creating pages',
+				name: 'create',
+				value: '1',
+				tooltip: 'Creating new pages and uploading new files'
+			}];
+			if (!mw.util.isTemporaryUser(mw.config.get('wgRelevantUserName'))) {
+				partialBlockOptionList.push({
+					checked: Twinkle.block.field_block_options.move,
+					label: 'Moving pages and files',
+					name: 'move',
+					value: '1'
+				}, {
+					checked: Twinkle.block.field_block_options.thanks,
+					label: 'Sending thanks',
+					name: 'thanks',
+					value: '1'
+				}, {
+					checked: Twinkle.block.field_block_options.upload,
+					label: 'Uploading files',
+					name: 'upload',
+					value: '1',
+					tooltip: 'Uploading files (including overwriting files)'
+				});
+			}
+			partialBlockOptions.append({
 				type: 'checkbox',
 				name: 'partialblockoptions',
 				style: 'display:flex; gap:5px',
-				list: partialblockoptions
+				list: partialBlockOptionList
 			});
 		}
 
