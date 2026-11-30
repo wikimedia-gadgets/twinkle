@@ -2058,7 +2058,7 @@ Twinkle.speedy.getParameters = function twinklespeedyGetParameters(form, values)
 						parameters = null;
 						return false;
 					}
-					currentParams.source = foreignlink;
+					currentParams.source = stripWikilinkMarkup(foreignlink);
 				}
 				break;
 
