@@ -311,6 +311,7 @@ Twinkle.block.callback.change_block64 = function twinkleblockCallbackChangeBlock
 
 Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction(e) {
 	let fieldPreset, fieldTemplateOptions, fieldBlockOptions;
+	delete e.target.form.dataset.presetDisabledTemplate;
 	const $form = $(e.target.form);
 	// Make ifs shorter
 	const blockBox = $form.find('[name=actiontype][value=block]').is(':checked');
@@ -1619,9 +1620,17 @@ Twinkle.block.callback.change_preset = function twinkleblockCallbackChangePreset
 
 	const addTemplate = Object.prototype.hasOwnProperty.call(Twinkle.block.blockPresetsInfo[key], 'templateName') ? !!(Twinkle.block.blockPresetsInfo[key].templateName) : true;
 
+	// Determine whether or not to tick the checkbox "Add block template to user talk page" when changing presets. If the user had it ticked before we navigated to a "no template options" preset, make sure to tick it when returning to a preset with template options.
 	if ($template.is(':checked') && !addTemplate && presetChanged) {
-		$template.prop('checked', addTemplate);
-		Morebits.QuickForm.setElementVisibility(form.field_template_options, addTemplate);
+		$template.prop('checked', false);
+		Morebits.QuickForm.setElementVisibility(form.field_template_options, false);
+		form.dataset.presetDisabledTemplate = 'true';
+	} else if (addTemplate && presetChanged && form.dataset.presetDisabledTemplate) {
+		if (!$template.prop('disabled')) {
+			$template.prop('checked', true);
+			Morebits.QuickForm.setElementVisibility(form.field_template_options, true);
+		}
+		delete form.dataset.presetDisabledTemplate;
 	}
 
 	if (form.template) {
