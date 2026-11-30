@@ -121,7 +121,7 @@ Twinkle.warn.callback = function twinklewarnCallback() {
 	});
 	previewlink.style.cursor = 'pointer';
 	previewlink.textContent = 'Preview';
-	more.append({ type: 'div', id: 'warningpreview', label: [ previewlink ] });
+	more.append({ type: 'div', id: 'warningpreview', label: [previewlink] });
 	more.append({ type: 'div', id: 'twinklewarn-previewbox', style: 'display: none' });
 
 	more.append({ type: 'submit', label: 'Submit' });
@@ -402,8 +402,8 @@ Twinkle.warn.messages = {
 			},
 			'uw-image': {
 				level1: {
-					label: 'Image-related vandalism in articles',
-					summary: 'General note: Image-related vandalism in articles'
+					label: 'Inappropriate images in articles',
+					summary: 'General note: Inappropriate images in articles'
 				},
 				level2: {
 					label: 'Image-related vandalism in articles',
@@ -676,6 +676,24 @@ Twinkle.warn.messages = {
 				level3: {
 					label: 'Not assuming good faith',
 					summary: 'Warning: Not assuming good faith'
+				}
+			},
+			'uw-aitalk': {
+				level1: {
+					label: 'Posting LLM-generated comments',
+					summary: 'General note: Posting LLM-generated comments'
+				},
+				level2: {
+					label: 'Posting LLM-generated comments',
+					summary: 'Caution: Posting LLM-generated comments'
+				},
+				level3: {
+					label: 'Posting LLM-generated comments',
+					summary: 'Warning: Posting LLM-generated comments'
+				},
+				level4: {
+					label: 'Posting LLM-generated comments',
+					summary: 'Final warning: Posting LLM-generated comments'
 				}
 			},
 			'uw-harass': {

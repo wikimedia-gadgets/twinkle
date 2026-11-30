@@ -99,7 +99,7 @@ Twinkle.tag.callback = function twinkletagCallback() {
 				const searchString = this.value;
 				const searchRegex = new RegExp(mw.util.escapeRegExp(searchString), 'i');
 
-				$allCheckboxDivs.find('label').each(function () {
+				$allCheckboxDivs.find('label').each(function() {
 					const labelText = this.textContent;
 					const searchHit = searchRegex.exec(labelText);
 					if (searchHit) {
@@ -164,21 +164,7 @@ Twinkle.tag.callback = function twinkletagCallback() {
 			form.append({
 				type: 'div',
 				id: 'tagWorkArea',
-				className: 'morebits-scrollbox',
-				style: 'max-height: 28em'
-			});
-
-			form.append({
-				type: 'checkbox',
-				list: [
-					{
-						label: 'Group inside {{multiple issues}} if possible',
-						value: 'group',
-						name: 'group',
-						tooltip: 'If applying two or more templates supported by {{multiple issues}} and this box is checked, all supported templates will be grouped inside a {{multiple issues}} template.',
-						checked: Twinkle.getPref('groupByDefault')
-					}
-				]
+				className: 'morebits-scrollbox'
 			});
 
 			form.append({
@@ -248,7 +234,7 @@ Twinkle.tag.callback = function twinkletagCallback() {
 				form.append({ type: 'header', id: 'tagHeader' + i, label: groupName });
 				const subdiv = form.append({ type: 'div', id: 'tagSubdiv' + i++ });
 				$.each(group, (subgroupName, subgroup) => {
-					subdiv.append({ type: 'div', label: [ Morebits.htmlNode('b', subgroupName) ] });
+					subdiv.append({ type: 'div', label: [Morebits.htmlNode('b', subgroupName)] });
 					subdiv.append({
 						type: 'checkbox',
 						name: 'tags',
@@ -295,9 +281,14 @@ Twinkle.tag.callback = function twinkletagCallback() {
 		if (Twinkle.tag.canRemove) {
 			// Look for existing maintenance tags in the lead section and put them in array
 
-			// All tags are HTML table elements that are direct children of .mw-parser-output,
+			// All tags are HTML table elements that are direct children of .mw-parser-output
+			// (legacy parser) or the first <section> child (Parsoid),
 			// except when they are within {{multiple issues}}
-			$('.mw-parser-output').children().each((i, e) => {
+			// TODO: clean up after legacy parser is permanently replaced with Parsoid
+			const $oldParser = $('.mw-parser-output');
+			const $newParser = $('.mw-parser-output section[data-mw-section-id="0"]');
+			const $scanTarget = $newParser.length ? $newParser : $oldParser;
+			$scanTarget.children().each((i, e) => {
 
 				// break out on encountering the first heading, which means we are no
 				// longer in the lead section
@@ -369,7 +360,7 @@ Twinkle.tag.updateSortOrder = function(e) {
 	const container = new Morebits.QuickForm.Element({ type: 'fragment' });
 
 	// function to generate a checkbox, with appropriate subgroup if needed
-	const makeCheckbox = function (item) {
+	const makeCheckbox = function(item) {
 		const tag = item.tag, description = item.description;
 		const checkbox = { value: tag, label: '{{' + tag + '}}: ' + description };
 		if (Twinkle.tag.checkedTags.includes(tag)) {
@@ -430,7 +421,7 @@ Twinkle.tag.updateSortOrder = function(e) {
 				doCategoryCheckboxes(subdiv, group);
 			} else {
 				$.each(group, (subgroupName, subgroup) => {
-					subdiv.append({ type: 'div', label: [ Morebits.htmlNode('b', subgroupName) ] });
+					subdiv.append({ type: 'div', label: [Morebits.htmlNode('b', subgroupName)] });
 					doCategoryCheckboxes(subdiv, subgroup);
 				});
 			}
@@ -534,11 +525,11 @@ const translationSubgroups = [
 ].concat(mw.config.get('wgNamespaceNumber') === 0 ? [
 	{
 		type: 'checkbox',
-		list: [ {
+		list: [{
 			name: 'translationPostAtPNT',
 			label: 'List this article at Wikipedia:Pages needing translation into English (PNT)',
 			checked: true
-		} ]
+		}]
 	},
 	{
 		name: 'translationComments',
@@ -547,46 +538,6 @@ const translationSubgroups = [
 		tooltip: 'Optional, and only relevant if "List this article ..." above is checked.'
 	}
 ] : []);
-
-// Subgroups for {{merge}}, {{merge-to}} and {{merge-from}}
-const getMergeSubgroups = function(tag) {
-	let otherTagName = 'Merge';
-	switch (tag) {
-		case 'Merge from':
-			otherTagName = 'Merge to';
-			break;
-		case 'Merge to':
-			otherTagName = 'Merge from';
-			break;
-		// no default
-	}
-	return [
-		{
-			name: 'mergeTarget',
-			type: 'input',
-			label: 'Other article(s):',
-			tooltip: 'If specifying multiple articles, separate them with pipe characters: Article one|Article two',
-			required: true
-		},
-		{
-			type: 'checkbox',
-			list: [
-				{
-					name: 'mergeTagOther',
-					label: 'Tag the other article with a {{' + otherTagName + '}} tag',
-					checked: true,
-					tooltip: 'Only available if a single article name is entered.'
-				}
-			]
-		}
-	].concat(mw.config.get('wgNamespaceNumber') === 0 ? {
-		name: 'mergeReason',
-		type: 'textarea',
-		label: 'Rationale for merge (will be posted on ' +
-			(tag === 'Merge to' ? 'the other article\'s' : 'this article\'s') + ' talk page):',
-		tooltip: 'Optional, but strongly recommended. Leave blank if not wanted. Only available if a single article name is entered.'
-	} : []);
-};
 
 // Tags arranged by category; will be used to generate the alphabetical list,
 // but tags should be in alphabetical order within the categories
@@ -649,7 +600,26 @@ Twinkle.tag.article.tagList = {
 					size: 50
 				}
 			}, // has a subgroup with text input
-			{ tag: 'AI-generated', description: 'content appears to be generated by a large language model' },
+			{
+				tag: 'AI-generated',
+				description: 'content appears to be generated by a large language model',
+				subgroup: [
+					{
+						name: 'llmReason',
+						parameter: 'reason',
+						type: 'input',
+						label: 'Reason:',
+						tooltip: 'A short explanation to be added to the tag. Optional but recommended to fill in either Reason or Talk discussion.'
+					},
+					{
+						name: 'llmTalk',
+						parameter: 'talk',
+						type: 'input',
+						label: 'Talk discussion:',
+						tooltip: 'Name of the section of this article\'s talk page where the issue is being discussed. Do not give a link, just the name of the section. Optional but recommended to fill in either Reason or Talk discussion.'
+					}
+				]
+			},
 			{ tag: 'External links', description: 'external links may not follow content policies or guidelines' },
 			{ tag: 'Non-free', description: 'may contain excessive or improper use of copyrighted materials' }
 		],
@@ -821,6 +791,7 @@ Twinkle.tag.article.tagList = {
 			{ tag: 'BLP one source', description: 'BLP that relies largely or entirely on a single source' },
 			{ tag: 'BLP sources', description: 'BLP that needs additional references or sources for verification' },
 			{ tag: 'BLP unreferenced', description: 'BLP does not cite any sources at all (use BLP PROD instead for new articles)' },
+			{ tag: 'Full citations needed', description: 'needs more complete citations for verification' },
 			{ tag: 'More citations needed', description: 'needs additional references or sources for verification' },
 			{ tag: 'No footnotes', description: 'has references, but lacks inline citations' },
 			{ tag: 'No significant coverage', description: 'does not cite any sources containing significant coverage' },
@@ -931,13 +902,7 @@ Twinkle.tag.article.tagList = {
 					tooltip: 'For complex cases, provide extra instructions for the reviewing administrator.'
 				}
 			]
-		},
-		{ tag: 'Merge', description: 'should be merged with another given article', excludeMI: true,
-			subgroup: getMergeSubgroups('Merge') },
-		{ tag: 'Merge from', description: 'another given article should be merged into this one', excludeMI: true,
-			subgroup: getMergeSubgroups('Merge from') },
-		{ tag: 'Merge to', description: 'should be merged into another given article', excludeMI: true,
-			subgroup: getMergeSubgroups('Merge to') }
+		}
 	],
 	Splitting: [
 		{ tag: 'Split', description: 'should be split into multiple pages' },
@@ -1114,8 +1079,8 @@ Twinkle.tag.redirectList = {
 			{ tag: 'R from song', description: 'redirect from a song title to a more general, relevant article' },
 			{ tag: 'R from television episode', description: 'redirect from a television episode title to a related work or lists of episodes', restriction: 'insideMainspaceOnly' },
 			{ tag: 'R from television program', description: 'redirect from a title of television program, television series or web series that is a subtopic of the redirect target' },
-			{ tag: 'R from upcoming film', description: 'redirect from a title that potentially could be expanded into a new article or other type of associated page such as a new template.' },
-			{ tag: 'R from work', description: 'redirect from a creative work a related topic such as the author/artist, publisher, or a subject related to the work' }
+			{ tag: 'R from upcoming film', description: 'redirect from a title that potentially could be expanded into a new article or other type of associated page such as a new template' },
+			{ tag: 'R from work', description: 'redirect from a creative work to a related topic such as the author, artist, publisher, or a subject related to the work' }
 		],
 		Fiction: [
 			{ tag: 'R from fictional character', description: 'redirect from a fictional character to a related fictional work or list of characters', restriction: 'insideMainspaceOnly' },
@@ -1403,41 +1368,6 @@ Twinkle.tag.callbacks = {
 					coiTalkPage.newSection();
 				}
 
-				// Special functions for merge tags
-				// Post a rationale on the talk page (mainspace only)
-				if (params.mergeReason) {
-					const mergeTalkPage = new Morebits.wiki.Page('Talk:' + params.discussArticle, 'Posting rationale on talk page');
-					mergeTalkPage.setNewSectionText(params.mergeReason.trim() + ' ~~~~');
-					mergeTalkPage.setNewSectionTitle(params.talkDiscussionTitleLinked);
-					mergeTalkPage.setChangeTags(Twinkle.changeTags);
-					mergeTalkPage.setWatchlist(Twinkle.getPref('watchMergeDiscussions'));
-					mergeTalkPage.setCreateOption('recreate');
-					mergeTalkPage.newSection();
-				}
-				// Tag the target page (if requested)
-				if (params.mergeTagOther) {
-					let otherTagName = 'Merge';
-					if (params.mergeTag === 'Merge from') {
-						otherTagName = 'Merge to';
-					} else if (params.mergeTag === 'Merge to') {
-						otherTagName = 'Merge from';
-					}
-					const newParams = {
-						tags: [otherTagName],
-						tagsToRemove: [],
-						tagsToRemain: [],
-						mergeTarget: Morebits.pageNameNorm,
-						discussArticle: params.discussArticle,
-						talkDiscussionTitle: params.talkDiscussionTitle,
-						talkDiscussionTitleLinked: params.talkDiscussionTitleLinked
-					};
-					const otherpage = new Morebits.wiki.Page(params.mergeTarget, 'Tagging other page (' +
-						params.mergeTarget + ')');
-					otherpage.setChangeTags(Twinkle.changeTags);
-					otherpage.setCallbackParameters(newParams);
-					otherpage.load(Twinkle.tag.callbacks.article);
-				}
-
 				// Special functions for {{not English}} and {{rough translation}}
 				// Post at WP:PNT (mainspace only)
 				if (params.translationPostAtPNT) {
@@ -1605,7 +1535,7 @@ Twinkle.tag.callbacks = {
 				const subgroupObj = Twinkle.tag.article.flatObject[tagName] &&
 					Twinkle.tag.article.flatObject[tagName].subgroup;
 				if (subgroupObj) {
-					const subgroups = Array.isArray(subgroupObj) ? subgroupObj : [ subgroupObj ];
+					const subgroups = Array.isArray(subgroupObj) ? subgroupObj : [subgroupObj];
 					subgroups.forEach((gr) => {
 						if (gr.parameter && (params[gr.name] || gr.required)) {
 							currentTag += '|' + gr.parameter + '=' + (params[gr.name] || '');
@@ -1618,30 +1548,6 @@ Twinkle.tag.callbacks = {
 					case 'Rough translation':
 						if (params.translationPostAtPNT) {
 							currentTag += '|listed=yes';
-						}
-						break;
-					case 'Merge':
-					case 'Merge to':
-					case 'Merge from':
-						params.mergeTag = tagName;
-						// normalize the merge target for now and later
-						params.mergeTarget = Morebits.string.toUpperCaseFirstChar(params.mergeTarget.replace(/_/g, ' '));
-
-						currentTag += '|' + params.mergeTarget;
-
-						// link to the correct section on the talk page, for article space only
-						if (mw.config.get('wgNamespaceNumber') === 0 && (params.mergeReason || params.discussArticle)) {
-							if (!params.discussArticle) {
-								// discussArticle is the article whose talk page will contain the discussion
-								params.discussArticle = tagName === 'Merge to' ? params.mergeTarget : mw.config.get('wgTitle');
-								// nonDiscussArticle is the article which won't have the discussion
-								params.nonDiscussArticle = tagName === 'Merge to' ? mw.config.get('wgTitle') : params.mergeTarget;
-								const direction = '[[' + params.nonDiscussArticle + ']]' + (params.mergeTag === 'Merge' ? ' with ' : ' into ') + '[[' + params.discussArticle + ']]';
-								params.talkDiscussionTitleLinked = 'Proposed merge of ' + direction;
-								params.talkDiscussionTitle = params.talkDiscussionTitleLinked.replace(/\[\[(.*?)\]\]/g, '$1');
-							}
-							const titleWithSectionRemoved = params.discussArticle.replace(/^([^#]*)#.*$/, '$1'); // If article name is Test#Section, delete #Section
-							currentTag += '|discuss=Talk:' + titleWithSectionRemoved + '#' + params.talkDiscussionTitle;
 						}
 						break;
 					default:
@@ -1694,15 +1600,11 @@ Twinkle.tag.callbacks = {
 					tags.push(tag);
 				}
 			} else {
-				if (tag === 'Merge from' || tag === 'History merge') {
+				if (tag === 'History merge') {
 					tags.push(tag);
 				} else {
 					Morebits.Status.warn('Info', 'Found {{' + tag +
 						'}} on the article already...excluding');
-					// don't do anything else with merge tags
-					if (['Merge', 'Merge to'].includes(tag)) {
-						params.mergeTarget = params.mergeReason = params.mergeTagOther = null;
-					}
 				}
 			}
 		});
@@ -1729,7 +1631,7 @@ Twinkle.tag.callbacks = {
 
 			addUngroupedTags();
 
-		} else if (params.group && !miTest && (groupableExistingTags.length + groupableTags.length) >= 2) {
+		} else if (!miTest && (groupableExistingTags.length + groupableTags.length) >= 2) {
 			Morebits.Status.info('Info', 'Grouping supported tags inside {{multiple issues}}');
 
 			tagText += '{{Multiple issues|\n';
@@ -1905,7 +1807,7 @@ Twinkle.tag.callbacks = {
 			$.each(params.tags, (k, tag) => {
 				// when other commons-related tags are placed, remove "move to Commons" tag
 				if (['Keep local', 'Do not move to Commons'].includes(tag)) {
-					text = Twinkle.removeMoveToCommonsTagsFromWikicode( text );
+					text = Twinkle.removeMoveToCommonsTagsFromWikicode(text);
 				}
 
 				currentTag = tag;
@@ -2038,17 +1940,6 @@ Twinkle.tag.callback.evaluate = function twinkletagCallbackEvaluate(e) {
 		case 'article':
 			params.tagsToRemove = form.getUnchecked('existingTags'); // not in `input`
 			params.tagsToRemain = params.existingTags || []; // container not created if none present
-
-			if ((params.tags.includes('Merge')) || (params.tags.includes('Merge from')) ||
-				(params.tags.includes('Merge to'))) {
-				if (Twinkle.tag.checkIncompatible(['Merge', 'Merge from', 'Merge to'], params.tags, 'If several merges are required, use {{Merge}} and separate the article names with pipes (although in this case Twinkle cannot tag the other articles automatically).')) {
-					return;
-				}
-				if ((params.mergeTagOther || params.mergeReason) && params.mergeTarget.includes('|')) {
-					alert('Tagging multiple articles in a merge, and starting a discussion for multiple articles, is not supported at the moment. Please turn off "tag other article", and/or clear out the "reason" box, and try again.');
-					return;
-				}
-			}
 
 			if (Twinkle.tag.checkIncompatible(['Not English', 'Rough translation'], params.tags)) {
 				return;

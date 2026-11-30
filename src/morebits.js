@@ -7,7 +7,7 @@
  * - {@link Morebits.wiki.Page} - modify pages on the wiki (edit, revert, delete, etc.)
  * - {@link Morebits.Date} - enhanced date object processing, sort of a light moment.js
  * - {@link Morebits.QuickForm} - generate quick HTML forms on the fly
- * - {@link Morebits.SimpleWindow} - a wrapper for jQuery UI Dialog with a custom look and extra features
+ * - {@link Morebits.SimpleWindow} - generate dialog windows and modals
  * - {@link Morebits.Status} - a rough-and-ready status message displayer, used by the Morebits.wiki classes
  * - {@link Morebits.wikitext} - utilities for dealing with wikitext
  * - {@link Morebits.string} - utilities for manipulating strings
@@ -17,11 +17,10 @@
  * Dependencies:
  * - The whole thing relies on jQuery.  But most wikis should provide this by default.
  * - {@link Morebits.QuickForm}, {@link Morebits.SimpleWindow}, and {@link Morebits.Status} rely on the "morebits.css" file for their styling.
- * - {@link Morebits.SimpleWindow} and {@link Morebits.QuickForm} tooltips rely on jQuery UI Dialog (from ResourceLoader module name 'jquery.ui').
  * - To create a gadget based on morebits.js, use this syntax in MediaWiki:Gadgets-definition:
- *     - `*GadgetName[ResourceLoader|dependencies=mediawiki.user,mediawiki.util,mediawiki.Title,jquery.ui]|morebits.js|morebits.css|GadgetName.js`
+ *     - `*GadgetName[ResourceLoader|dependencies=mediawiki.user,mediawiki.util,mediawiki.Title]|morebits.js|morebits.css|GadgetName.js`
  * - Alternatively, you can configure morebits.js as a hidden gadget in MediaWiki:Gadgets-definition:
- *     - `*morebits[ResourceLoader|dependencies=mediawiki.user,mediawiki.util,mediawiki.Title,jquery.ui|hidden]|morebits.js|morebits.css`
+ *     - `*morebits[ResourceLoader|dependencies=mediawiki.user,mediawiki.util,mediawiki.Title|hidden]|morebits.js|morebits.css`
  *     and then load ext.gadget.morebits as one of the dependencies for the new gadget.
  *
  * All the stuff here works on all browsers for which MediaWiki provides JavaScript support.
@@ -58,7 +57,7 @@ Morebits.l10n = {
 	 * @param {string} str
 	 * @return {number[] | null}
 	 */
-	signatureTimestampFormat: function (str) {
+	signatureTimestampFormat: function(str) {
 		// HH:mm, DD Month YYYY (UTC)
 		const rgx = /(\d{2}):(\d{2}), (\d{1,2}) (\w+) (\d{4}) \(UTC\)/;
 		const match = rgx.exec(str);
@@ -80,7 +79,7 @@ Morebits.l10n = {
  * @param {string} group - e.g. `sysop`, `extendedconfirmed`, etc.
  * @return {boolean}
  */
-Morebits.userIsInGroup = function (group) {
+Morebits.userIsInGroup = function(group) {
 	return mw.config.get('wgUserGroups').includes(group);
 };
 /**
@@ -144,7 +143,7 @@ Morebits.createHtml = function(input) {
 		return fragment;
 	}
 	if (!Array.isArray(input)) {
-		input = [ input ];
+		input = [input];
 	}
 	for (let i = 0; i < input.length; ++i) {
 		if (input[i] instanceof Node) {
@@ -164,7 +163,7 @@ Morebits.createHtml = function(input) {
  * @param {string} text
  * @return {string}
  */
-Morebits.createHtml.renderWikilinks = function (text) {
+Morebits.createHtml.renderWikilinks = function(text) {
 	const ub = new Morebits.Unbinder(text);
 	// Don't convert wikilinks within code tags as they're used for displaying wiki-code
 	ub.unbind('<code>', '</code>');
@@ -389,7 +388,7 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 		case 'fragment':
 			node = document.createDocumentFragment();
 			// fragments can't have any attributes, so just return it straight away
-			return [ node, node ];
+			return [node, node];
 		// Sometimes Twinkle uses fancy searchable "select" elements. This is powered by the third party library "select2". Activate it by creating a Morebits "select" element, then call `$('select[name=sub_group]').select2({});` or similar towards the end of your main code.
 		case 'select':
 			node = document.createElement('div');
@@ -527,7 +526,7 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 						let tmpgroup = current.subgroup;
 
 						if (!Array.isArray(tmpgroup)) {
-							tmpgroup = [ tmpgroup ];
+							tmpgroup = [tmpgroup];
 						}
 
 						var subgroupRaw = new Morebits.QuickForm.Element({
@@ -861,26 +860,48 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 	}
 	childContainer.setAttribute('id', data.id || id);
 
-	return [ node, childContainer ];
+	return [node, childContainer];
 };
 
+Morebits.QuickForm.$tooltip = null;
+
 /**
- * Create a jQuery UI-based tooltip.
+ * Create a tooltip.
  *
  * @memberof Morebits.QuickForm.Element
- * @requires jQuery.ui
  * @param {HTMLElement} node - The HTML element beside which a tooltip is to be generated.
  * @param {Object} data - Tooltip-related configuration data.
  */
 Morebits.QuickForm.Element.generateTooltip = function QuickFormElementGenerateTooltip(node, data) {
-	const tooltipButton = node.appendChild(document.createElement('span'));
-	tooltipButton.className = 'morebits-tooltipButton';
-	tooltipButton.title = data.tooltip; // Provides the content for jQuery UI
-	tooltipButton.appendChild(document.createTextNode('?'));
-	$(tooltipButton).tooltip({
-		position: { my: 'left top', at: 'center bottom', collision: 'flipfit' },
-		// Deprecated in UI 1.12, but MW stuck on 1.9.2 indefinitely; see #398 and T71386
-		tooltipClass: 'morebits-ui-tooltip'
+	if (!Morebits.QuickForm.$tooltip) {
+		Morebits.QuickForm.$tooltip = $('<div>')
+			.attr('id', 'morebits-ui-tooltip')
+			.attr('role', 'tooltip')
+			.addClass('morebits-ui-tooltip')
+			.appendTo('body');
+	}
+	const $tooltip = Morebits.QuickForm.$tooltip;
+	const $button = $('<span>')
+		.addClass('morebits-tooltipButton')
+		.text('?')
+		.appendTo(node);
+
+	$button.on('mouseenter', () => {
+		$tooltip.html(data.tooltip).addClass('visible');
+
+		const buttonRect = $button[0].getBoundingClientRect();
+		const tooltipRect = $tooltip[0].getBoundingClientRect();
+
+		const topOffset = buttonRect.bottom + tooltipRect.height < window.innerHeight ?
+			buttonRect.bottom : // It fits at the top of the question mark - place it there
+			Math.max(0, buttonRect.top - tooltipRect.height); // Else, place to the bottom of the question mark
+		const leftOffset = buttonRect.right + tooltipRect.width < window.innerWidth ?
+			buttonRect.right : // It fits at the right of the question mark - place it there
+			Math.max(0, buttonRect.left - tooltipRect.width); // Else, place to the left of the question mark
+		$tooltip.css('top', window.scrollY + topOffset);
+		$tooltip.css('left', window.scrollX + leftOffset);
+	}).on('mouseleave', () => {
+		$tooltip.removeClass('visible');
 	});
 };
 
@@ -1149,7 +1170,7 @@ HTMLFormElement.prototype.getChecked = function(name, type) {
 		if (type && elements.type !== type) {
 			return [];
 		} else if (elements.checked) {
-			return [ elements.value ];
+			return [elements.value];
 		}
 	} else {
 		for (i = 0; i < elements.length; ++i) {
@@ -1203,7 +1224,7 @@ HTMLFormElement.prototype.getUnchecked = function(name, type) {
 		if (type && elements.type !== type) {
 			return [];
 		} else if (!elements.checked) {
-			return [ elements.value ];
+			return [elements.value];
 		}
 	} else {
 		for (i = 0; i < elements.length; ++i) {
@@ -1238,7 +1259,7 @@ Morebits.ip = {
 	 * @param {string} address - The IPv6 address, with or without CIDR.
 	 * @return {string}
 	 */
-	sanitizeIPv6: function (address) {
+	sanitizeIPv6: function(address) {
 		address = address.trim();
 		if (address === '') {
 			return null;
@@ -1291,7 +1312,7 @@ Morebits.ip = {
 	 * @param {string} ip
 	 * @return {boolean} - True if given a valid IP address range, false otherwise.
 	 */
-	isRange: function (ip) {
+	isRange: function(ip) {
 		return mw.util.isIPAddress(ip, true) && !mw.util.isIPAddress(ip);
 	},
 
@@ -1303,7 +1324,7 @@ Morebits.ip = {
 	 * @return {boolean} - True for valid ranges within the CIDR limits,
 	 * otherwise false (ranges outside the limit, single IPs, non-IPs).
 	 */
-	validCIDR: function (ip) {
+	validCIDR: function(ip) {
 		if (Morebits.ip.isRange(ip)) {
 			const subnet = parseInt(ip.match(/\/(\d{1,3})$/)[1], 10);
 			if (subnet) { // Should be redundant
@@ -1328,7 +1349,7 @@ Morebits.ip = {
 	 * @return {boolean|string} - False if not IPv6 or bigger than a 64,
 	 * otherwise the (sanitized) /64 address.
 	 */
-	get64: function (ipv6) {
+	get64: function(ipv6) {
 		if (!ipv6 || !mw.util.isIPv6Address(ipv6, true)) {
 			return false;
 		}
@@ -1391,7 +1412,7 @@ Morebits.string = {
 			if (skiplist === undefined) {
 				skiplist = [];
 			} else if (typeof skiplist === 'string') {
-				skiplist = [ skiplist ];
+				skiplist = [skiplist];
 			} else {
 				throw new Error('non-applicable skiplist parameter');
 			}
@@ -1554,7 +1575,7 @@ Morebits.array = {
 			throw new Error('A non-array object passed to Morebits.array.chunk');
 		}
 		if (typeof size !== 'number' || size <= 0) { // pretty impossible to do anything :)
-			return [ arr ]; // we return an array consisting of this array.
+			return [arr]; // we return an array consisting of this array.
 		}
 		const numChunks = Math.ceil(arr.length / size);
 		const result = new Array(numChunks);
@@ -1733,158 +1754,103 @@ Morebits.Unbinder.getCallback = function UnbinderGetCallback(self) {
  * @memberof Morebits
  * @class
  */
-Morebits.Date = function() {
-	const args = Array.prototype.slice.call(arguments);
+Morebits.Date = class extends Date {
+	constructor(...args) {
+		// Check MediaWiki formats
+		// Must be first since firefox erroneously accepts the timestamp
+		// format, sans timezone (See also: #921, #936, #1174, #1187), and the
+		// 14-digit string will be interpreted differently.
+		if (args.length === 1) {
+			const param = args[0];
+			if (/^\d{14}$/.test(param)) {
+				// YYYYMMDDHHmmss
+				const digitMatch = /(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(param);
+				if (digitMatch) {
+					// ..... year ... month .. date ... hour .... minute ..... second
+					super(Date.UTC(digitMatch[1], digitMatch[2] - 1, digitMatch[3], digitMatch[4], digitMatch[5], digitMatch[6]));
+				} else {
+					super(...args);
+				}
+			} else if (typeof param === 'string') {
+				// Wikitext signature timestamp
+				const dateParts = Morebits.l10n.signatureTimestampFormat(param);
+				if (dateParts) {
+					super(Date.UTC(...dateParts));
+				} else {
+					super(...args);
+				}
+			} else {
+				super(...args);
+			}
+		} else {
+			super(...args);
+		}
 
-	// Check MediaWiki formats
-	// Must be first since firefox erroneously accepts the timestamp
-	// format, sans timezone (See also: #921, #936, #1174, #1187), and the
-	// 14-digit string will be interpreted differently.
-	if (args.length === 1) {
-		const param = args[0];
-		if (/^\d{14}$/.test(param)) {
-			// YYYYMMDDHHmmss
-			const digitMatch = /(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(param);
-			if (digitMatch) {
-				// ..... year ... month .. date ... hour .... minute ..... second
-				this.privateDate = new Date(Date.UTC.apply(null, [digitMatch[1], digitMatch[2] - 1, digitMatch[3], digitMatch[4], digitMatch[5], digitMatch[6]]));
-			}
-		} else if (typeof param === 'string') {
-			// Wikitext signature timestamp
-			const dateParts = Morebits.l10n.signatureTimestampFormat(param);
-			if (dateParts) {
-				this.privateDate = new Date(Date.UTC.apply(null, dateParts));
-			}
+		if (!this.isValid()) {
+			mw.log.warn('Invalid Morebits.Date initialisation:', args);
 		}
 	}
 
-	if (!this.privateDate) {
-		// Try standard date
-		this.privateDate = new (Function.prototype.bind.apply(Date, [Date].concat(args)))();
-	}
-
-	// Still no?
-	if (!this.isValid()) {
-		mw.log.warn('Invalid Morebits.Date initialisation:', args);
-	}
-};
-
-/**
- * Localized strings for date processing.
- *
- * @memberof Morebits.Date
- * @type {object.<string, string>}
- * @property {string[]} months
- * @property {string[]} monthsShort
- * @property {string[]} days
- * @property {string[]} daysShort
- * @property {object.<string, string>} relativeTimes
- * @private
- */
-Morebits.Date.localeData = {
-	// message names here correspond to MediaWiki message names
-	months: ['January', 'February', 'March',
-		'April', 'May', 'June',
-		'July', 'August', 'September',
-		'October', 'November', 'December'],
-	monthsShort: ['Jan', 'Feb', 'Mar',
-		'Apr', 'May', 'Jun',
-		'Jul', 'Aug', 'Sep',
-		'Oct', 'Nov', 'Dec'],
-	days: ['Sunday', 'Monday', 'Tuesday',
-		'Wednesday', 'Thursday', 'Friday',
-		'Saturday'],
-	daysShort: ['Sun', 'Mon', 'Tue',
-		'Wed', 'Thu', 'Fri',
-		'Sat'],
-
-	relativeTimes: {
-		thisDay: '[Today at] h:mm A',
-		prevDay: '[Yesterday at] h:mm A',
-		nextDay: '[Tomorrow at] h:mm A',
-		thisWeek: 'dddd [at] h:mm A',
-		pastWeek: '[Last] dddd [at] h:mm A',
-		other: 'YYYY-MM-DD'
-	}
-};
-
-/**
- * Map units with getter/setter function names, for `add` and `subtract`
- * methods.
- *
- * @memberof Morebits.Date
- * @type {object.<string, string>}
- * @property {string} seconds
- * @property {string} minutes
- * @property {string} hours
- * @property {string} days
- * @property {string} weeks
- * @property {string} months
- * @property {string} years
- */
-Morebits.Date.unitMap = {
-	seconds: 'Seconds',
-	minutes: 'Minutes',
-	hours: 'Hours',
-	days: 'Date',
-	weeks: 'Week', // Not a function but handled in `add` through cunning use of multiplication
-	months: 'Month',
-	years: 'FullYear'
-};
-
-Morebits.Date.prototype = {
 	/** @return {boolean} */
-	isValid: function() {
+	isValid() {
 		return !isNaN(this.getTime());
-	},
+	}
 
 	/**
 	 * @param {(Date|Morebits.Date)} date
 	 * @return {boolean}
 	 */
-	isBefore: function(date) {
+	isBefore(date) {
 		return this.getTime() < date.getTime();
-	},
+	}
+
 	/**
 	 * @param {(Date|Morebits.Date)} date
 	 * @return {boolean}
 	 */
-	isAfter: function(date) {
+	isAfter(date) {
 		return this.getTime() > date.getTime();
-	},
+	}
 
 	/** @return {string} */
-	getUTCMonthName: function() {
+	getUTCMonthName() {
 		return Morebits.Date.localeData.months[this.getUTCMonth()];
-	},
+	}
+
 	/** @return {string} */
-	getUTCMonthNameAbbrev: function() {
+	getUTCMonthNameAbbrev() {
 		return Morebits.Date.localeData.monthsShort[this.getUTCMonth()];
-	},
+	}
+
 	/** @return {string} */
-	getMonthName: function() {
+	getMonthName() {
 		return Morebits.Date.localeData.months[this.getMonth()];
-	},
+	}
+
 	/** @return {string} */
-	getMonthNameAbbrev: function() {
+	getMonthNameAbbrev() {
 		return Morebits.Date.localeData.monthsShort[this.getMonth()];
-	},
+	}
+
 	/** @return {string} */
-	getUTCDayName: function() {
+	getUTCDayName() {
 		return Morebits.Date.localeData.days[this.getUTCDay()];
-	},
+	}
+
 	/** @return {string} */
-	getUTCDayNameAbbrev: function() {
+	getUTCDayNameAbbrev() {
 		return Morebits.Date.localeData.daysShort[this.getUTCDay()];
-	},
+	}
+
 	/** @return {string} */
-	getDayName: function() {
+	getDayName() {
 		return Morebits.Date.localeData.days[this.getDay()];
-	},
+	}
+
 	/** @return {string} */
-	getDayNameAbbrev: function() {
+	getDayNameAbbrev() {
 		return Morebits.Date.localeData.daysShort[this.getDay()];
-	},
+	}
 
 	/**
 	 * Add a given number of minutes, hours, days, weeks, months, or years to the date.
@@ -1895,7 +1861,7 @@ Morebits.Date.prototype = {
 	 * @throws {Error} If invalid or unsupported unit is given.
 	 * @return {Morebits.Date}
 	 */
-	add: function(number, unit) {
+	add(number, unit) {
 		let num = parseInt(number, 10); // normalize
 		if (isNaN(num)) {
 			throw new Error('Invalid number "' + number + '" provided.');
@@ -1914,7 +1880,7 @@ Morebits.Date.prototype = {
 			return this;
 		}
 		throw new Error('Invalid unit "' + unit + '": Only ' + Object.keys(unitMap).join(', ') + ' are allowed.');
-	},
+	}
 
 	/**
 	 * Subtracts a given number of minutes, hours, days, weeks, months, or years to the date.
@@ -1925,9 +1891,9 @@ Morebits.Date.prototype = {
 	 * @throws {Error} If invalid or unsupported unit is given.
 	 * @return {Morebits.Date}
 	 */
-	subtract: function(number, unit) {
+	subtract(number, unit) {
 		return this.add(-number, unit);
-	},
+	}
 
 	/**
 	 * Format the date into a string per the given format string.
@@ -1965,7 +1931,7 @@ Morebits.Date.prototype = {
 	 * `utc`, or specify a time zone as number of minutes relative to UTC.
 	 * @return {string}
 	 */
-	format: function(formatstr, zone) {
+	format(formatstr, zone) {
 		if (!this.isValid()) {
 			return 'Invalid date'; // Put the truth out, preferable to "NaNNaNNan NaN:NaN" or whatever
 		}
@@ -2012,7 +1978,7 @@ Morebits.Date.prototype = {
 			(match) => replacementMap[match]
 		);
 		return unbinder.rebind().replace(/\[(.*?)\]/g, '$1');
-	},
+	}
 
 	/**
 	 * Gives a readable relative time string such as "Yesterday at 6:43 PM" or "Last Thursday at 11:45 AM".
@@ -2022,7 +1988,7 @@ Morebits.Date.prototype = {
 	 * 'utc' (for UTC), or specify a time zone as number of minutes past UTC.
 	 * @return {string}
 	 */
-	calendar: function(zone) {
+	calendar(zone) {
 		// Zero out the hours, minutes, seconds and milliseconds - keeping only the date;
 		// find the difference. Note that setHours() returns the same thing as getTime().
 		const dateDiff = (new Date().setHours(0, 0, 0, 0) -
@@ -2041,7 +2007,7 @@ Morebits.Date.prototype = {
 			default:
 				return this.format(Morebits.Date.localeData.relativeTimes.other, zone);
 		}
-	},
+	}
 
 	/**
 	 * Get a regular expression that matches wikitext section titles, such
@@ -2049,10 +2015,10 @@ Morebits.Date.prototype = {
 	 *
 	 * @return {RegExp}
 	 */
-	monthHeaderRegex: function() {
+	monthHeaderRegex() {
 		return new RegExp('^(==+)\\s*(?:' + this.getUTCMonthName() + '|' + this.getUTCMonthNameAbbrev() +
 			')\\s+' + this.getUTCFullYear() + '\\s*\\1', 'mg');
-	},
+	}
 
 	/**
 	 * Creates a wikitext section header with the month and year.
@@ -2061,7 +2027,7 @@ Morebits.Date.prototype = {
 	 * with no wikitext markers (==).
 	 * @return {string}
 	 */
-	monthHeader: function(level) {
+	monthHeader(level) {
 		// Default to 2, but allow for 0 or stringy numbers
 		level = parseInt(level, 10);
 		level = isNaN(level) ? 2 : level;
@@ -2075,15 +2041,61 @@ Morebits.Date.prototype = {
 		return text; // Just the string
 
 	}
-
 };
 
-// Allow native Date.prototype methods to be used on Morebits.Date objects
-Object.getOwnPropertyNames(Date.prototype).forEach((func) => {
-	Morebits.Date.prototype[func] = function() {
-		return this.privateDate[func].apply(this.privateDate, Array.prototype.slice.call(arguments));
-	};
-});
+/**
+ * Localized strings for date processing.
+ *
+ * @memberof Morebits.Date
+ * @type {object.<string, string>}
+ * @property {string[]} months
+ * @property {string[]} monthsShort
+ * @property {string[]} days
+ * @property {string[]} daysShort
+ * @property {object.<string, string>} relativeTimes
+ * @private
+ */
+Morebits.Date.localeData = {
+	// message names here correspond to MediaWiki message names
+	months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+		'October', 'November', 'December'],
+	monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+	days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+	daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+
+	relativeTimes: {
+		thisDay: '[Today at] h:mm A',
+		prevDay: '[Yesterday at] h:mm A',
+		nextDay: '[Tomorrow at] h:mm A',
+		thisWeek: 'dddd [at] h:mm A',
+		pastWeek: '[Last] dddd [at] h:mm A',
+		other: 'YYYY-MM-DD'
+	}
+};
+
+/**
+ * Map units with getter/setter function names, for `add` and `subtract`
+ * methods.
+ *
+ * @memberof Morebits.Date
+ * @type {object.<string, string>}
+ * @property {string} seconds
+ * @property {string} minutes
+ * @property {string} hours
+ * @property {string} days
+ * @property {string} weeks
+ * @property {string} months
+ * @property {string} years
+ */
+Morebits.Date.unitMap = {
+	seconds: 'Seconds',
+	minutes: 'Minutes',
+	hours: 'Hours',
+	days: 'Date',
+	weeks: 'Week', // Not a function but handled in `add` through cunning use of multiplication
+	months: 'Month',
+	years: 'FullYear'
+};
 
 /* **************** Morebits.wiki **************** */
 /**
@@ -2287,15 +2299,20 @@ Morebits.wiki.Api.prototype = {
 		}).join('&').replace(/^(.*?)(\btoken=[^&]*)&(.*)/, '$1$3&$2');
 		// token should always be the last item in the query string (bug TW-B-0013)
 
+		const headers = {
+			'Api-User-Agent': morebitsWikiApiUserAgent
+		};
+		if (this.query.action === 'parse') {
+			// Per https://www.mediawiki.org/wiki/API:Etiquette
+			headers['Promise-Non-Write-API-Action'] = 'true';
+		}
 		const ajaxparams = $.extend({}, {
 			context: this,
 			type: this.query.action === 'query' ? 'GET' : 'POST',
 			url: mw.util.wikiScript('api'),
 			data: queryString,
 			dataType: this.query.format,
-			headers: {
-				'Api-User-Agent': morebitsWikiApiUserAgent
-			}
+			headers
 		}, callerAjaxParameters);
 
 		return $.ajax(ajaxparams).then(
@@ -2395,24 +2412,41 @@ Morebits.wiki.Api.prototype = {
 
 };
 
-/** Retrieves wikitext from a page. Caching enabled, duration 1 day. */
-Morebits.wiki.getCachedJson = function(title) {
-	const query = {
+/**
+ * Retrieves wikitext from a page. Caching is enabled with a duration of 1 day.
+ *
+ * @param {string} title - Page title
+ * @return {Promise<string|null>} Returns page content, or null if the page doesn't exist.
+ */
+Morebits.wiki.getCachedPage = function(title) {
+	return new mw.Api({ userAgent: morebitsWikiApiUserAgent }).get({
 		action: 'query',
 		prop: 'revisions',
 		titles: title,
-		rvslots: '*',
 		rvprop: 'content',
+		rvslots: '*',
 		format: 'json',
+		formatversion: '2',
 		smaxage: '86400', // cache for 1 day
-		maxage: '86400' // cache for 1 day
-	};
-	return new Morebits.wiki.Api('', query).post().then((apiobj) => {
-		apiobj.getStatusElement().unlink();
-		const response = apiobj.getResponse();
-		const wikitext = response.query.pages[0].revisions[0].slots.main.content;
-		return JSON.parse(wikitext);
+		maxage: '86400', // cache for 1 day
+		uselang: 'content'
+	}).then((data) => {
+		const page = data.query.pages[0];
+		if (page.missing) {
+			return null;
+		}
+		return page.revisions[0].slots.main.content;
 	});
+};
+
+/**
+ * Retrieves JSON from a page. Caching is enabled with a duration of 1 day.
+ *
+ * @param {string} title - Page title
+ * @return {Promise<string>}
+ */
+Morebits.wiki.getCachedJson = function(title) {
+	return Morebits.wiki.getCachedPage(title).then((wikitext) => JSON.parse(wikitext));
 };
 
 var morebitsWikiApiUserAgent = 'morebits.js ([[w:WT:TW]])';
@@ -3192,13 +3226,13 @@ Morebits.wiki.Page = function(pageName, status) {
 
 	// Delete-related setter
 	/** @param {boolean} flag */
-	this.setDeleteTalkPage = function (flag) {
+	this.setDeleteTalkPage = function(flag) {
 		ctx.deleteTalkPage = !!flag;
 	};
 
 	// Undelete-related setter
 	/** @param {boolean} flag */
-	this.setUndeleteTalkPage = function (flag) {
+	this.setUndeleteTalkPage = function(flag) {
 		ctx.undeleteTalkPage = !!flag;
 	};
 
@@ -3300,7 +3334,7 @@ Morebits.wiki.Page = function(pageName, status) {
 	 * unless it's being watched temporarily, in which case returns the
 	 * expiry string.
 	 */
-	this.getWatched = function () {
+	this.getWatched = function() {
 		return ctx.watched;
 	};
 
@@ -3982,7 +4016,7 @@ Morebits.wiki.Page = function(pageName, status) {
 					break;
 
 				case 'abusefilter-warning':
-					ctx.statusElement.error([ 'A warning was returned by the edit filter: "', errorData.abusefilter.description, '". If you wish to proceed with the edit, please carry it out again. This warning will not appear a second time.' ]);
+					ctx.statusElement.error(['A warning was returned by the edit filter: "', errorData.abusefilter.description, '". If you wish to proceed with the edit, please carry it out again. This warning will not appear a second time.']);
 					// We should provide the user with a way to automatically retry the action if they so choose -
 					// I can't see how to do this without creating a UI dependency on Morebits.wiki.Page though -- TTO
 					break;
@@ -4932,7 +4966,7 @@ Morebits.wikitext.Page.prototype = {
 	removeTemplate: function(template) {
 		const template_re_string = Morebits.pageNameRegex(template);
 		const links_re = new RegExp('\\{\\{(?:' + Morebits.namespaceRegex(10) + ':)?\\s*' + template_re_string + '\\s*[\\|(?:\\}\\})]');
-		const allTemplates = Morebits.string.splitWeightedByKeys(this.text, '{{', '}}', [ '{{{', '}}}' ]);
+		const allTemplates = Morebits.string.splitWeightedByKeys(this.text, '{{', '}}', ['{{{', '}}}']);
 		for (let i = 0; i < allTemplates.length; ++i) {
 			if (links_re.test(allTemplates[i])) {
 				this.text = this.text.replace(allTemplates[i], '');
@@ -5303,7 +5337,7 @@ Morebits.Status.printUserText = function(comments, message) {
  * @param {string} [color] - Font color.
  * @return {HTMLElement}
  */
-Morebits.htmlNode = function (type, content, color) {
+Morebits.htmlNode = function(type, content, color) {
 	const node = document.createElement(type);
 	if (color) {
 		node.style.color = color;
@@ -5320,7 +5354,7 @@ Morebits.htmlNode = function (type, content, color) {
  * @param {jQuery} jQuerySelector
  * @param {jQuery} jQueryContext
  */
-Morebits.checkboxShiftClickSupport = function (jQuerySelector, jQueryContext) {
+Morebits.checkboxShiftClickSupport = function(jQuerySelector, jQueryContext) {
 	let lastCheckbox = null;
 
 	function clickHandler(event) {
@@ -5662,74 +5696,82 @@ Morebits.TaskManager = function(context) {
 };
 
 /**
- * A simple draggable window, now a wrapper for jQuery UI's dialog feature.
+ * A simple draggable window. No longer uses jQuery UI.
  *
  * @memberof Morebits
  * @class
- * @requires jQuery.ui.dialog
  * @param {number} width
  * @param {number} height - The maximum allowable height for the content area.
  */
 Morebits.SimpleWindow = function SimpleWindow(width, height) {
-	const content = document.createElement('div');
-	this.content = content;
-	content.className = 'morebits-dialog-content';
-	content.id = 'morebits-dialog-content-' + Math.round(Math.random() * 1e15);
+	const $dialog = $('<div>').addClass('morebits-dialog').attr('role', 'dialog').attr('tabindex', -1);
 
-	this.height = height;
+	const $titleBar = $('<div>').addClass('morebits-dialog-titlebar').append(
+		$('<span>').addClass('morebits-dialog-title'),
+		$('<button>')
+			.addClass('morebits-dialog-close')
+			.text('\u00D7')
+			.on('click', () => this.close())
+	);
 
-	$(this.content).dialog({
-		autoOpen: false,
-		buttons: { 'Placeholder button': function() {} },
-		dialogClass: 'morebits-dialog',
-		width: Math.min(parseInt(window.innerWidth, 10), parseInt(width || 800, 10)),
-		// give jQuery the given height value (which represents the anticipated height of the dialog) here, so
-		// it can position the dialog appropriately
-		// the 20 pixels represents adjustment for the extra height of the jQuery dialog "chrome", compared
-		// to that of the old SimpleWindow
-		height: height + 20,
-		// Use smaller z-indexes compared to Navigation popups (which uses values starting from 1000)
-		zIndex: 500,
-		close: function(event) {
-			// dialogs and their content can be destroyed once closed
-			$(event.target).dialog('destroy').remove();
-		},
-		resizeStart: function() {
-			this.scrollbox = $(this).find('.morebits-scrollbox')[0];
-			if (this.scrollbox) {
-				this.scrollbox.style.maxHeight = 'none';
-			}
-		},
-		resizeStop: function() {
-			this.scrollbox = null;
-		},
-		resize: function() {
-			this.style.maxHeight = '';
-			if (this.scrollbox) {
-				this.scrollbox.style.width = '';
-			}
+	const $content = $('<div>')
+		.addClass('morebits-dialog-content')
+		.attr('id', 'morebits-dialog-content-' + Math.round(Math.random() * 1e15));
+
+	const $buttonPane = $('<div>').addClass('morebits-dialog-buttonpane').append(
+		$('<span>').addClass('morebits-dialog-buttons'),
+		$('<span>').addClass('morebits-dialog-footerlinks')
+	);
+
+	const $resizer = $('<div>').addClass('morebits-dialog-resizer');
+
+	$dialog.append($titleBar, $content, $buttonPane, $resizer)
+		.css('width', Math.min(parseInt(width || 800, 10), $(window).width()))
+		.css('height', 'auto')
+		.css('max-height', height + 20)
+		.css('top', Math.max(0, window.scrollY + $(window).height() / 2 - (height + 20) / 2)) // Centre it (assume max height)
+		.css('left', Math.max(0, window.scrollX + $(window).width() / 2 - $dialog.width() / 2)); // Centre it
+
+	$dialog.on('focus', () => this.focus()).on('keydown', (e) => {
+		if (e.key === 'Escape') {
+			this.close();
 		}
 	});
 
-	const $widget = $(this.content).dialog('widget');
+	// Make dialog draggable and resizable
+	let isDragging = false, isResizing = false, initialX, initialY, initialWidth, initialHeight;
+	$titleBar.on('mousedown', (e) => {
+		isDragging = true;
+		initialX = e.clientX - $dialog.offset().left;
+		initialY = e.clientY - $dialog.offset().top;
+	});
+	$resizer.on('mousedown', (e) => {
+		isResizing = true;
+		$dialog.css('height', $dialog.height());
+		$dialog.css('max-height', 'none');
 
-	// delete the placeholder button (it's only there so the buttonpane gets created)
-	$widget.find('button').each((key, value) => {
-		value.parentNode.removeChild(value);
+		initialWidth = $dialog.width();
+		initialHeight = $dialog.height();
+		initialX = e.clientX;
+		initialY = e.clientY;
 	});
 
-	// add container for the buttons we add, and the footer links (if any)
-	const buttonspan = document.createElement('span');
-	buttonspan.className = 'morebits-dialog-buttons';
-	const linksspan = document.createElement('span');
-	linksspan.className = 'morebits-dialog-footerlinks';
-	$widget.find('.ui-dialog-buttonpane').append(buttonspan, linksspan);
+	$(document).on('mousemove', (e) => {
+		if (isDragging) {
+			$dialog.css('left', Math.max(0, e.clientX - initialX))
+				.css('top', Math.max(0, e.clientY - initialY));
+		} else if (isResizing) {
+			$dialog.css('width', initialWidth + (e.clientX - initialX))
+				.css('height', initialHeight + (e.clientY - initialY));
+		}
+	}).on('mouseup', () => {
+		isDragging = false;
+		isResizing = false;
+	});
 
-	// resize the scrollbox with the dialog, if one is present
-	$widget.resizable('option', 'alsoResize', '#' + this.content.id + ' .morebits-scrollbox, #' + this.content.id);
-
-	// add skin-invert to "close" button
-	$('.morebits-dialog .ui-dialog-titlebar-close').addClass('skin-invert');
+	this.$dialog = $dialog;
+	this.content = $content[0];
+	this.height = height;
 };
 
 Morebits.SimpleWindow.prototype = {
@@ -5739,12 +5781,19 @@ Morebits.SimpleWindow.prototype = {
 	scriptName: null,
 
 	/**
-	 * Focuses the dialog. This might work, or on the contrary, it might not.
+	 * Bring a dialog to the top, when there are other overlapping dialogs open.
 	 *
 	 * @return {Morebits.SimpleWindow}
 	 */
 	focus: function() {
-		$(this.content).dialog('moveToTop');
+		if (!this.$dialog.hasClass('morebits-dialog-modal')) {
+			$('.morebits-dialog:not(.morebits-dialog-modal)').get()
+				.filter((dialog) => dialog !== this.$dialog[0])
+				.concat(this.$dialog[0])
+				.forEach((dialog, idx) => {
+					dialog.style.zIndex = 501 + idx;
+				});
+		}
 		return this;
 	},
 
@@ -5759,7 +5808,8 @@ Morebits.SimpleWindow.prototype = {
 		if (event) {
 			event.preventDefault();
 		}
-		$(this.content).dialog('close');
+		this.setModality(false);
+		this.$dialog.remove();
 		return this;
 	},
 
@@ -5771,16 +5821,23 @@ Morebits.SimpleWindow.prototype = {
 	 */
 	display: function() {
 		if (this.scriptName) {
-			const $widget = $(this.content).dialog('widget');
-			$widget.find('.morebits-dialog-scriptname').remove();
-			const scriptnamespan = document.createElement('span');
-			scriptnamespan.className = 'morebits-dialog-scriptname';
-			scriptnamespan.textContent = this.scriptName + ' \u00B7 '; // U+00B7 MIDDLE DOT = &middot;
-			$widget.find('.ui-dialog-title').prepend(scriptnamespan);
+			const $titleBar = this.$dialog.find('.morebits-dialog-title');
+			$titleBar.find('.morebits-dialog-scriptname').remove();
+			$titleBar.prepend($('<span>')
+				.addClass('morebits-dialog-scriptname')
+				.text(this.scriptName + ' \u00B7 ') // U+00B7 MIDDLE DOT = &middot;
+			);
 		}
-
-		$(this.content).dialog('open');
-		this.setHeight(this.height); // init height algorithm
+		if (this.$dialog.find('.morebits-scrollbox').length) {
+			// quickform needs some extra CSS if it happens to contain a scrollbox.
+			// CSS :has() selector can be used in the future which is easier and more reliable.
+			this.$dialog.find('.quickform').addClass('has-scrollbox');
+		}
+		this.$dialog.appendTo(document.body);
+		// Put focus on the first form element in the dialog, or on dialog itself.
+		const $firstField = this.$dialog.find('input, select, textarea').first();
+		const $firstFieldOrDialog = $firstField.length ? $firstField : this.$dialog;
+		$firstFieldOrDialog.trigger('focus');
 		return this;
 	},
 
@@ -5791,7 +5848,7 @@ Morebits.SimpleWindow.prototype = {
 	 * @return {Morebits.SimpleWindow}
 	 */
 	setTitle: function(title) {
-		$(this.content).dialog('option', 'title', title);
+		this.$dialog.find('.morebits-dialog-title').text(title);
 		return this;
 	},
 
@@ -5814,31 +5871,19 @@ Morebits.SimpleWindow.prototype = {
 	 * @return {Morebits.SimpleWindow}
 	 */
 	setWidth: function(width) {
-		$(this.content).dialog('option', 'width', width);
+		this.$dialog.css('width', width + 'px');
 		return this;
 	},
 
 	/**
-	 * Sets the dialog's maximum height. The dialog will auto-size to fit its contents,
-	 * but the content area will grow no larger than the height given here.
+	 * Sets the dialog's maximum height. The dialog will auto-size to fit its contents.
 	 *
 	 * @param {number} height
 	 * @return {Morebits.SimpleWindow}
 	 */
 	setHeight: function(height) {
-		this.height = height;
-
-		// from display time onwards, let the browser determine the optimum height,
-		// and instead limit the height at the given value
-		// note that the given height will exclude the approx. 20px that the jQuery UI
-		// chrome has in height in addition to the height of an equivalent "classic"
-		// Morebits.SimpleWindow
-		if (parseInt(getComputedStyle($(this.content).dialog('widget')[0], null).height, 10) > window.innerHeight) {
-			$(this.content).dialog('option', 'height', window.innerHeight - 2).dialog('option', 'position', 'top');
-		} else {
-			$(this.content).dialog('option', 'height', 'auto');
-		}
-		$(this.content).dialog('widget').find('.morebits-dialog-content')[0].style.maxHeight = parseInt(this.height - 30, 10) + 'px';
+		this.$dialog.css('height', 'auto');
+		this.$dialog.css('max-height', (height + 20) + 'px');
 		return this;
 	},
 
@@ -5867,32 +5912,21 @@ Morebits.SimpleWindow.prototype = {
 		this.content.appendChild(content);
 
 		// look for submit buttons in the content, hide them, and add a proxy button to the button pane
-		const thisproxy = this;
-		$(this.content).find('input[type="submit"], button[type="submit"]').each((key, value) => {
-			value.style.display = 'none';
+		$(this.content).find('input[type="submit"], button[type="submit"]').get().forEach((node) => {
+			node.style.display = 'none';
 			const button = document.createElement('button');
-
-			if (value.hasAttribute('value')) {
-				button.textContent = value.getAttribute('value');
-			} else if (value.textContent) {
-				button.textContent = value.textContent;
-			} else {
-				button.textContent = 'Submit';
-			}
-
-			button.className = value.className || 'submitButtonProxy';
-			// here is an instance of cheap coding, probably a memory-usage hit in using a closure here
-			button.addEventListener('click', () => {
-				value.click();
-			}, false);
-			thisproxy.buttons.push(button);
+			button.textContent = node.getAttribute('value') || node.textContent || 'Submit';
+			button.className = node.className || 'submitButtonProxy';
+			button.addEventListener('click', () => node.click(), false);
+			this.buttons.push(button);
 		});
+
 		// remove all buttons from the button pane and re-add them
-		if (this.buttons.length > 0) {
-			$(this.content).dialog('widget').find('.morebits-dialog-buttons').empty().append(this.buttons)[0].removeAttribute('data-empty');
-		} else {
-			$(this.content).dialog('widget').find('.morebits-dialog-buttons')[0].setAttribute('data-empty', 'data-empty'); // used by CSS
-		}
+		this.$dialog.find('.morebits-dialog-buttons')
+			.empty()
+			.append(...this.buttons)
+			// Set data-empty attribute only if there are no buttons. Used by CSS.
+			.attr('data-empty', this.buttons.length ? null : 'data-empty');
 		return this;
 	},
 
@@ -5904,11 +5938,8 @@ Morebits.SimpleWindow.prototype = {
 	purgeContent: function() {
 		this.buttons = [];
 		// delete all buttons in the buttonpane
-		$(this.content).dialog('widget').find('.morebits-dialog-buttons').empty();
-
-		while (this.content.hasChildNodes()) {
-			this.content.removeChild(this.content.firstChild);
-		}
+		this.$dialog.find('.morebits-dialog-buttons').empty();
+		$(this.content).empty();
 		return this;
 	},
 
@@ -5920,30 +5951,21 @@ Morebits.SimpleWindow.prototype = {
 	 *
 	 * @param {string} text - Display text.
 	 * @param {string} wikiPage - Link target.
-	 * @param {boolean} [prep=false] - Set true to prepend rather than append.
 	 * @return {Morebits.SimpleWindow}
 	 */
-	addFooterLink: function(text, wikiPage, prep) {
-		const $footerlinks = $(this.content).dialog('widget').find('.morebits-dialog-footerlinks');
+	addFooterLink: function(text, wikiPage) {
+		const $footerlinks = this.$dialog.find('.morebits-dialog-footerlinks');
 		if (this.hasFooterLinks) {
 			const bullet = document.createElement('span');
 			bullet.textContent = ' \u2022 '; // U+2022 BULLET
-			if (prep) {
-				$footerlinks.prepend(bullet);
-			} else {
-				$footerlinks.append(bullet);
-			}
+			$footerlinks.append(bullet);
 		}
 		const link = document.createElement('a');
 		link.setAttribute('href', mw.util.getUrl(wikiPage));
 		link.setAttribute('title', wikiPage);
 		link.setAttribute('target', '_blank');
 		link.textContent = text;
-		if (prep) {
-			$footerlinks.prepend(link);
-		} else {
-			$footerlinks.append(link);
-		}
+		$footerlinks.append(link);
 		this.hasFooterLinks = true;
 		return this;
 	},
@@ -5958,7 +5980,13 @@ Morebits.SimpleWindow.prototype = {
 	 * @return {Morebits.SimpleWindow}
 	 */
 	setModality: function(modal) {
-		$(this.content).dialog('option', 'modal', modal);
+		if (modal) {
+			$('<div>').addClass('morebits-dialog-overlay').appendTo(document.body);
+			this.$dialog.addClass('morebits-dialog-modal');
+		} else {
+			$('.morebits-dialog-overlay').remove();
+			this.$dialog.removeClass('morebits-dialog-modal');
+		}
 		return this;
 	}
 };
@@ -5994,22 +6022,5 @@ Morebits.wiki.preview = Morebits.wiki.Preview;
 Morebits.wikitext.page = Morebits.wikitext.Page;
 
 }());
-
-/**
- * If this script is being executed outside a ResourceLoader context, we add some
- * global assignments for legacy scripts, hopefully these can be removed down the line.
- *
- * IMPORTANT NOTE:
- * PLEASE DO NOT USE THESE ALIASES IN NEW CODE!
- * Thanks.
- */
-
-if (typeof arguments === 'undefined') { // typeof is here for a reason...
-	/* global Morebits */
-	window.SimpleWindow = Morebits.SimpleWindow;
-	window.QuickForm = Morebits.QuickForm;
-	window.Wikipedia = Morebits.wiki;
-	window.Status = Morebits.Status;
-}
 
 // </nowiki>
