@@ -311,6 +311,7 @@ Twinkle.block.callback.change_block64 = function twinkleblockCallbackChangeBlock
 
 Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction(e) {
 	let fieldPreset, fieldTemplateOptions, fieldBlockOptions;
+	delete e.target.form.dataset.presetDisabledTemplate;
 	const $form = $(e.target.form);
 	// Make ifs shorter
 	const blockBox = $form.find('[name=actiontype][value=block]').is(':checked');
@@ -857,8 +858,9 @@ Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction
  *   sig: <string - set to ~~~~ if block template does not accept "true" as the value, or set null to omit sig param altogether>
  *   summary: <string - edit summary for when adding block template to user's talk page, if not set, 'reason' is used>
  *   suppressArticleInSummary: <set to suppress showing the article name in the edit summary, as with attack pages>
- *   templateName: <string - name of template to use (instead of key name), entry will be omitted from the Templates list.
- *                  (e.g. use another template but with different block options)>
+ *   templateName: <string - name of template to use (instead of key name), entry will be omitted from the Templates list
+ *                  (e.g. use another template but with different block options),
+ *                  set it to false to have no template as the default>
  *   useInitialOptions: <when preset is chosen, only change given block options, leave others as they were>
  *
  * WARNING: 'anononly' and 'allowusertalk' are enabled by default.
@@ -1391,6 +1393,18 @@ Twinkle.block.blockPresetsInfo = {
 		pageParam: false,
 		reasonParam: true,
 		summary: 'You have been indefinitely [[WP:PB|partially blocked]] from certain areas of the encyclopedia'
+	},
+	// Not a template, but we still want to have it
+	lta: {
+		autoblock: true,
+		disabletalk: true,
+		expiry: 'infinity',
+		hardblock: true,
+		nocreate: true,
+		noemail: true,
+		pageParam: false,
+		reason: 'Long-term abuse',
+		templateName: false
 	}
 };
 
@@ -1426,6 +1440,7 @@ Twinkle.block.blockGroups = [
 			{ label: 'Generic block (custom reason) – indefinite', value: 'uw-blockindef' },
 			{ label: 'Disruptive editing', value: 'uw-disruptblock' },
 			{ label: 'Inappropriate use of user talk page while blocked', value: 'uw-talkrevoked' },
+			{ label: 'Long-term abuse', value: 'lta' },
 			{ label: 'Not here to build an encyclopedia', value: 'uw-nothereblock' },
 			{ label: 'Unsourced content', value: 'uw-ucblock' },
 			{ label: 'Vandalism', value: 'uw-vblock' },
@@ -1550,6 +1565,10 @@ Twinkle.block.callback.filtered_block_groups = function twinkleblockCallbackFilt
 
 			const blockSettings = Twinkle.block.blockPresetsInfo[blockPreset.value];
 
+			if (showTemplate && Object.prototype.hasOwnProperty.call(blockSettings, 'templateName') && !blockSettings.templateName) {
+				return; // presets with an explicit "false" templateName are not shown as template options
+			}
+
 			let allowedUserType;
 			// for regular users and temporary accounts
 			if (blockSettings.forRegisteredOnly) {
@@ -1593,13 +1612,35 @@ Twinkle.block.callback.change_preset = function twinkleblockCallbackChangePreset
 		return;
 	}
 
+	const presetChanged = form.dataset.loadedPreset !== undefined && form.dataset.loadedPreset !== key;
+
+	const $template = $(form).find('input[name="actiontype"][value="template"]');
+
 	Twinkle.block.callback.update_form(e, Twinkle.block.blockPresetsInfo[key]);
+
+	const addTemplate = Object.prototype.hasOwnProperty.call(Twinkle.block.blockPresetsInfo[key], 'templateName') ? !!(Twinkle.block.blockPresetsInfo[key].templateName) : true;
+
+	// Determine whether or not to tick the checkbox "Add block template to user talk page" when changing presets. If the user had it ticked before we navigated to a "no template options" preset, make sure to tick it when returning to a preset with template options.
+	if ($template.is(':checked') && !addTemplate && presetChanged) {
+		$template.prop('checked', false);
+		Morebits.QuickForm.setElementVisibility(form.field_template_options, false);
+		form.dataset.presetDisabledTemplate = 'true';
+	} else if (addTemplate && presetChanged && form.dataset.presetDisabledTemplate) {
+		if (!$template.prop('disabled')) {
+			$template.prop('checked', true);
+			Morebits.QuickForm.setElementVisibility(form.field_template_options, true);
+		}
+		delete form.dataset.presetDisabledTemplate;
+	}
+
 	if (form.template) {
 		form.template.value = Twinkle.block.blockPresetsInfo[key].templateName || key;
 		Twinkle.block.callback.change_template(e);
 	} else {
 		Morebits.QuickForm.setElementVisibility(form.dstopic.parentNode, key === 'uw-aeblock' || key === 'uw-aepblock');
 	}
+
+	form.dataset.loadedPreset = key;
 };
 
 Twinkle.block.callback.change_expiry = function twinkleblockCallbackChangeExpiry(e) {
