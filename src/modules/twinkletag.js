@@ -247,7 +247,14 @@ Twinkle.tag.callback = function twinkletagCallback() {
 
 			if (Twinkle.getPref('customRedirectTagList').length) {
 				form.append({ type: 'header', label: 'Custom tags' });
-				form.append({ type: 'checkbox', name: 'tags', list: Twinkle.getPref('customRedirectTagList') });
+				form.append({
+					type: 'checkbox',
+					name: 'tags',
+					list: Twinkle.getPref('customRedirectTagList').map((el) => ({
+						...el,
+						label: '{{' + el.value + '}}: ' + el.label
+					}))
+				});
 			}
 			break;
 
