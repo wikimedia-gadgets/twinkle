@@ -251,6 +251,11 @@ Twinkle.talkback.noticeboards = {
 		text: '{{subst:BLPN-notice|thread=$SECTION}} ~~~~',
 		editSummary: 'Notice of discussion at [[Wikipedia:Biographies of living persons/Noticeboard]]'
 	},
+	cci: {
+		label: 'WP:CCI (Contributor copyright investigations)',
+		text: '{{subst:CCI-notice}} ~~~~',
+		editSummary: 'Notice of discussion at [[Wikipedia:Contributor copyright investigations]]'
+	},
 	coin: {
 		label: 'WP:COIN (Conflict of interest noticeboard)',
 		text: '{{subst:Coin-notice|thread=$SECTION}} ~~~~',
