@@ -84,9 +84,9 @@ Twinkle.rollback.linkBuilder = {
 
 	buildLink: function(color, text) {
 		const link = document.createElement('a');
-		link.appendChild(Twinkle.rollback.linkBuilder.spanTag('Black', '['));
+		link.appendChild(Twinkle.rollback.linkBuilder.spanTag('var(--color-base,black)', '['));
 		link.appendChild(Twinkle.rollback.linkBuilder.spanTag(color, text));
-		link.appendChild(Twinkle.rollback.linkBuilder.spanTag('Black', ']'));
+		link.appendChild(Twinkle.rollback.linkBuilder.spanTag('var(--color-base,black)', ']'));
 		link.href = '#';
 		return link;
 	},
