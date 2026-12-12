@@ -149,7 +149,7 @@ Morebits.createHtml = function(input) {
 		if (input[i] instanceof Node) {
 			fragment.appendChild(input[i]);
 		} else {
-			$.parseHTML(Morebits.createHtml.renderWikilinks(input[i])).forEach((node) => {
+			$.parseHTML(Morebits.createHtml.renderWikilinks(input[i]), document.implementation.createHTMLDocument('')).forEach((node) => {
 				fragment.appendChild(node);
 			});
 		}

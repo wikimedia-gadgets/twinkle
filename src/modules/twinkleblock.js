@@ -103,8 +103,8 @@ Twinkle.block.callback = function twinkleblockCallback() {
 		block64field.append({
 			type: 'div',
 			style: 'margin-bottom: 0.5em',
-			label: ['It\'s usually fine, if not better, to ', $.parseHTML('<a target="_blank" href="' + mw.util.getUrl('WP:/64') + '">just block the /64</a>')[0], ' range (',
-				$.parseHTML('<a target="_blank" href="' + mw.util.getUrl('Special:Contributions/' + sixtyFour) + '">' + sixtyFour + '</a>)')[0], ').']
+			label: ['It\'s usually fine, if not better, to ', $('<a>').attr({ target: '_blank', href: mw.util.getUrl('WP:/64') }).text('just block the /64')[0], ' range (',
+				$('<a>').attr({ target: '_blank', href: mw.util.getUrl('Special:Contributions/' + sixtyFour) }).text(sixtyFour)[0], ').']
 		});
 		block64field.append({
 			type: 'checkbox',
