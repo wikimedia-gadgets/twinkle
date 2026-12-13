@@ -973,7 +973,11 @@ Twinkle.tag.redirectList = {
 					{
 						name: 'altLangInfo',
 						type: 'div',
-						label: $.parseHTML('<p>For a list of language codes, see <a href="/wiki/Wp:Template_messages/Redirect_language_codes">Wikipedia:Template messages/Redirect language codes</a></p>')
+						label: $('<p>').append(
+							'For a list of language codes, see ',
+							$('<a>').attr('href', '/wiki/Wp:Template_messages/Redirect_language_codes')
+								.text('Wikipedia:Template messages/Redirect language codes')
+						)[0]
 					}
 				]
 			},
