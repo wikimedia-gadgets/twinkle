@@ -149,7 +149,11 @@ Morebits.createHtml = function(input) {
 		if (input[i] instanceof Node) {
 			fragment.appendChild(input[i]);
 		} else {
-			$.parseHTML(Morebits.createHtml.renderWikilinks(input[i]), document.implementation.createHTMLDocument('')).forEach((node) => {
+			// Parse into a detached document, created once and reused, so that parsing doesn't trigger the page's CSP reports (#2435)
+			if (!Morebits.createHtml.parsingDocument) {
+				Morebits.createHtml.parsingDocument = document.implementation.createHTMLDocument('');
+			}
+			$.parseHTML(Morebits.createHtml.renderWikilinks(input[i]), Morebits.createHtml.parsingDocument).forEach((node) => {
 				fragment.appendChild(node);
 			});
 		}
