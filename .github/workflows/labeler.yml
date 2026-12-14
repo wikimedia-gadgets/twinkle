@@ -4,10 +4,13 @@ on:
 
 jobs:
   label:
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/labeler@v4
+    - uses: actions/labeler@v7
       with:
         configuration-path: ".github/labels.yml"
-        repo-token: "${{ secrets.GITHUB_TOKEN }}"
+        dot: false
         sync-labels: true
