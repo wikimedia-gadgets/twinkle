@@ -1008,6 +1008,12 @@ Twinkle.block.blockPresetsInfo = {
 		reasonParam: true,
 		summary: 'You have been blocked from editing for violating an [[WP:Arbitration|arbitration decision]]'
 	},
+	'uw-agentblock': {
+		forRegisteredOnly: true,
+		pageParam: true,
+		reason: 'Using [[Wikipedia:AI agent policy|AI agents]] without [[Wikipedia:Bots/Requests for approval|approval]]',
+		summary: 'You have been blocked from editing because it appears you are using [[Wikipedia:AI agent policy|AI agents]] without [[Wikipedia:Bots/Requests for approval|approval]]'
+	},
 	'uw-bioblock': {
 		autoblock: true,
 		nocreate: true,
