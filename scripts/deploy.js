@@ -62,7 +62,7 @@ const DEFAULT_CONF = {
 
 const repoRoot = path.resolve(__dirname, '..');
 
-function loadCredentials() {
+function loadCredentialsFromFile() {
     const credsPath = path.join(__dirname, 'credentials.json');
     if (fs.existsSync(credsPath)) {
         try {
@@ -72,6 +72,15 @@ function loadCredentials() {
         }
     }
     return {};
+}
+
+function loadCredentialsFromEnv() {
+	const creds = {};
+	if (process.env.API_URL) creds.site = process.env.API_URL;
+	if (process.env.USERNAME) creds.username = process.env.USERNAME;
+	if (process.env.PASSWORD) creds.password = process.env.PASSWORD;
+	if (process.env.ACCESS_TOKEN) creds.accessToken = process.env.ACCESS_TOKEN;
+	return creds;
 }
 
 function usage() {
@@ -150,7 +159,7 @@ async function promptInput(promptText) {
 }
 
 async function main() {
-    let conf = { ...DEFAULT_CONF, ...loadCredentials(), ...program.opts() };
+    let conf = { ...DEFAULT_CONF, ...loadCredentialsFromFile(), ...loadCredentialsFromEnv(), ...program.opts() };
 
     // Set apiUrl from --site
     let apiUrl = resolveApiUrl(conf.site);
