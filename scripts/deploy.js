@@ -29,8 +29,6 @@ const GADGET_FILES = [
     'src/twinkle-pagestyles.css',
     'src/morebits.js',
     'src/morebits.css',
-    'lib/select2.min.js',
-    'lib/select2.min.css',
     'src/modules/twinklearv.js',
     'src/modules/twinklebatchdelete.js',
     'src/modules/twinklebatchprotect.js',
