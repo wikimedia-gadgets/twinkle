@@ -156,18 +156,11 @@ Twinkle.welcome.callback = function twinklewelcomeCallback(uid) {
 		tooltip: 'An article might be linked from within the welcome if the template supports it. Leave empty for no article to be linked.  Templates that support a linked article are marked with an asterisk.'
 	});
 
-	const previewlink = document.createElement('a');
-	$(previewlink).on('click', () => {
-		Twinkle.welcome.callbacks.preview(result); // |result| is defined below
-	});
-	previewlink.style.cursor = 'pointer';
-	previewlink.textContent = 'Preview';
-	form.append({ type: 'div', name: 'welcomepreview', label: [previewlink] });
-
 	form.append({ type: 'submit' });
 
-	var result = form.render();
+	const result = form.render();
 	Window.setContent(result);
+	Window.addFooterButton('Preview', () => Twinkle.welcome.callbacks.preview(result));
 	Window.display();
 
 	// initialize the welcome list
@@ -698,8 +691,6 @@ Twinkle.welcome.callbacks = {
 		previewDialog.setModality(true);
 
 		const previewdiv = document.createElement('div');
-		previewdiv.style.marginLeft = previewdiv.style.marginRight = '0.5em';
-		previewdiv.style.fontSize = 'small';
 		previewDialog.setContent(previewdiv);
 
 		const previewer = new Morebits.wiki.Preview(previewdiv);

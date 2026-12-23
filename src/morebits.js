@@ -493,6 +493,7 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 						continue;
 					}
 					cur_div = node.appendChild(document.createElement('div'));
+					cur_div.className = 'quickformChoice';
 					subnode = cur_div.appendChild(document.createElement('input'));
 					subnode.values = current.value;
 					subnode.setAttribute('value', current.value);
@@ -887,25 +888,31 @@ Morebits.QuickForm.Element.generateTooltip = function QuickFormElementGenerateTo
 	const $tooltip = Morebits.QuickForm.$tooltip;
 	const $button = $('<span>')
 		.addClass('morebits-tooltipButton')
-		.text('?')
+		.attr({ tabindex: 0, role: 'img', 'aria-label': 'More information', 'aria-describedby': $tooltip.attr('id') })
+		.text('i')
 		.appendTo(node);
 
-	$button.on('mouseenter', () => {
+	$button.on('mouseenter focus', () => {
 		$tooltip.html(data.tooltip).addClass('visible');
 
 		const buttonRect = $button[0].getBoundingClientRect();
 		const tooltipRect = $tooltip[0].getBoundingClientRect();
 
-		const topOffset = buttonRect.bottom + tooltipRect.height < window.innerHeight ?
-			buttonRect.bottom : // It fits at the top of the question mark - place it there
-			Math.max(0, buttonRect.top - tooltipRect.height); // Else, place to the bottom of the question mark
-		const leftOffset = buttonRect.right + tooltipRect.width < window.innerWidth ?
-			buttonRect.right : // It fits at the right of the question mark - place it there
-			Math.max(0, buttonRect.left - tooltipRect.width); // Else, place to the left of the question mark
+		const topOffset = buttonRect.bottom + tooltipRect.height + 4 < window.innerHeight ?
+			buttonRect.bottom + 4 : Math.max(0, buttonRect.top - tooltipRect.height - 4);
+		const leftOffset = Math.max(0, Math.min(buttonRect.left, window.innerWidth - tooltipRect.width));
 		$tooltip.css('top', window.scrollY + topOffset);
 		$tooltip.css('left', window.scrollX + leftOffset);
-	}).on('mouseleave', () => {
+	}).on('mouseleave blur', () => {
 		$tooltip.removeClass('visible');
+	}).on('click', (event) => {
+		// A help icon inside a label should not toggle the associated checkbox.
+		event.preventDefault();
+	}).on('keydown', (event) => {
+		if (event.key === 'Escape' && $tooltip.hasClass('visible')) {
+			event.stopPropagation();
+			$tooltip.removeClass('visible');
+		}
 	});
 };
 
@@ -4951,6 +4958,11 @@ Morebits.wiki.Preview = function(previewbox) {
 			return;
 		}
 		previewbox.innerHTML = html;
+		const form = previewbox.closest('form.quickform');
+		if (form && form.previewer && form.previewer.previewbox === previewbox) {
+			// The Preview button stays in the footer even when the result is off screen.
+			previewbox.scrollIntoView({ block: 'nearest' });
+		}
 		mw.loader.load(response.parse.modulestyles);
 		mw.loader.load(response.parse.modules);
 
@@ -5937,6 +5949,9 @@ Morebits.TaskManager = function(context) {
 
 };
 
+// Allow 92px for the header and footer and 32px for the content padding.
+const dialogFrameHeight = 124;
+
 /**
  * A simple draggable window. No longer uses jQuery UI.
  *
@@ -5945,20 +5960,26 @@ Morebits.TaskManager = function(context) {
  * @param {number} width
  * @param {number} height - The maximum allowable height for the content area.
  */
-Morebits.SimpleWindow = function SimpleWindow(width, height) {
-	const $dialog = $('<div>').addClass('morebits-dialog').attr('role', 'dialog').attr('tabindex', -1);
+Morebits.SimpleWindow = function SimpleWindow(width, height = 600) {
+	const id = Math.round(Math.random() * 1e15);
+	const $dialog = $('<div>').addClass('morebits-dialog').attr({
+		role: 'dialog',
+		tabindex: -1,
+		'aria-labelledby': 'morebits-dialog-title-' + id
+	});
 
 	const $titleBar = $('<div>').addClass('morebits-dialog-titlebar').append(
-		$('<span>').addClass('morebits-dialog-title'),
+		$('<span>').addClass('morebits-dialog-title').attr('id', 'morebits-dialog-title-' + id),
 		$('<button>')
 			.addClass('morebits-dialog-close')
+			.attr({ type: 'button', 'aria-label': 'Close' })
 			.text('\u00D7')
 			.on('click', () => this.close())
 	);
 
 	const $content = $('<div>')
 		.addClass('morebits-dialog-content')
-		.attr('id', 'morebits-dialog-content-' + Math.round(Math.random() * 1e15));
+		.attr('id', 'morebits-dialog-content-' + id);
 
 	const $buttonPane = $('<div>').addClass('morebits-dialog-buttonpane').append(
 		$('<span>').addClass('morebits-dialog-buttons'),
@@ -5967,12 +5988,15 @@ Morebits.SimpleWindow = function SimpleWindow(width, height) {
 
 	const $resizer = $('<div>').addClass('morebits-dialog-resizer');
 
-	$dialog.append($titleBar, $content, $buttonPane, $resizer)
-		.css('width', Math.min(parseInt(width || 800, 10), $(window).width()))
-		.css('height', 'auto')
-		.css('max-height', height + 20)
-		.css('top', Math.max(0, window.scrollY + $(window).height() / 2 - (height + 20) / 2)) // Centre it (assume max height)
-		.css('left', Math.max(0, window.scrollX + $(window).width() / 2 - $dialog.width() / 2)); // Centre it
+	this.$dialog = $dialog;
+	this.content = $content[0];
+	this.buttons = [];
+	$dialog.append($titleBar, $content, $buttonPane, $resizer);
+	this.setHeight(height);
+	const dialogWidth = Math.min(parseInt(width || 800, 10), $(window).width());
+	$dialog.css('width', dialogWidth)
+		.css('top', window.scrollY + Math.max(8, ($(window).height() - this.height - dialogFrameHeight) / 2))
+		.css('left', window.scrollX + ($(window).width() - dialogWidth) / 2);
 
 	$dialog.on('focus', () => this.focus()).on('keydown', (e) => {
 		if (e.key === 'Escape') {
@@ -5983,17 +6007,20 @@ Morebits.SimpleWindow = function SimpleWindow(width, height) {
 	// Make dialog draggable and resizable
 	let isDragging = false, isResizing = false, initialX, initialY, initialWidth, initialHeight;
 	$titleBar.on('mousedown', (e) => {
+		if (e.target.closest('button')) {
+			return;
+		}
 		isDragging = true;
 		initialX = e.clientX - $dialog.offset().left;
 		initialY = e.clientY - $dialog.offset().top;
 	});
 	$resizer.on('mousedown', (e) => {
 		isResizing = true;
-		$dialog.css('height', $dialog.height());
+		$dialog.css('height', $dialog.outerHeight());
 		$dialog.css('max-height', 'none');
 
-		initialWidth = $dialog.width();
-		initialHeight = $dialog.height();
+		initialWidth = $dialog.outerWidth();
+		initialHeight = $dialog.outerHeight();
 		initialX = e.clientX;
 		initialY = e.clientY;
 	});
@@ -6010,15 +6037,9 @@ Morebits.SimpleWindow = function SimpleWindow(width, height) {
 		isDragging = false;
 		isResizing = false;
 	});
-
-	this.$dialog = $dialog;
-	this.content = $content[0];
-	this.height = height;
 };
 
 Morebits.SimpleWindow.prototype = {
-	buttons: [],
-	height: 600,
 	hasFooterLinks: false,
 	scriptName: null,
 
@@ -6124,8 +6145,8 @@ Morebits.SimpleWindow.prototype = {
 	 * @return {Morebits.SimpleWindow}
 	 */
 	setHeight: function(height) {
-		this.$dialog.css('height', 'auto');
-		this.$dialog.css('max-height', (height + 20) + 'px');
+		this.height = Number(height);
+		this.$dialog.css({ height: 'auto', maxHeight: 'min(' + (this.height + dialogFrameHeight) + 'px, 100vh - 16px)' });
 		return this;
 	},
 
@@ -6151,25 +6172,34 @@ Morebits.SimpleWindow.prototype = {
 	 * @return {Morebits.SimpleWindow}
 	 */
 	addContent: function(content) {
-		this.content.appendChild(content);
-
-		// look for submit buttons in the content, hide them, and add a proxy button to the button pane
-		$(this.content).find('input[type="submit"], button[type="submit"]').get().forEach((node) => {
+		// Proxy only the newly added submit buttons, including a standalone submit.
+		const submits = 'input[type=submit], button[type=submit]';
+		$(content).find(submits).addBack(submits).get().forEach((node) => {
 			node.style.display = 'none';
-			const button = document.createElement('button');
-			button.textContent = node.getAttribute('value') || node.textContent || 'Submit';
+			const label = node.getAttribute('value') || node.textContent || 'Submit';
+			const button = this.addFooterButton(label, () => node.click());
 			button.className = node.className || 'submitButtonProxy';
-			button.addEventListener('click', () => node.click(), false);
-			this.buttons.push(button);
 		});
-
-		// remove all buttons from the button pane and re-add them
-		this.$dialog.find('.morebits-dialog-buttons')
-			.empty()
-			.append(...this.buttons)
-			// Set data-empty attribute only if there are no buttons. Used by CSS.
-			.attr('data-empty', this.buttons.length ? null : 'data-empty');
+		this.content.appendChild(content);
 		return this;
+	},
+
+	/**
+	 * Append an action alongside the form's submit button. Like submit proxies,
+	 * these buttons are removed when the dialog content is replaced.
+	 *
+	 * @param {string} label
+	 * @param {Function} onClick
+	 * @return {HTMLButtonElement}
+	 */
+	addFooterButton: function(label, onClick) {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = label;
+		button.addEventListener('click', onClick);
+		this.buttons.push(button);
+		this.$dialog.find('.morebits-dialog-buttons').append(button);
+		return button;
 	},
 
 	/**

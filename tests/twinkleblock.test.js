@@ -33,6 +33,7 @@ describe('modules/twinkleblock', () => {
 				form[name] = form.querySelector('[name="' + name + '"]');
 			});
 			form.root = form;
+			form.previewButton = document.createElement('button');
 			form.previewer = { closePreview: jest.fn() };
 			jest.spyOn(Twinkle.block.callback, 'update_form').mockImplementation(() => {});
 		});
@@ -58,12 +59,14 @@ describe('modules/twinkleblock', () => {
 			selectPreset('lta');
 			expect(templateOptionsCheckbox.checked).toBe(false);
 			expect(form.field_template_options.style.display).toBe('none');
+			expect(form.previewButton.hidden).toBe(true);
 			expect(form.template.value).toBe('');
 
 			selectPreset('uw-vblock');
 			expect(templateOptionsCheckbox.checked).toBe(true);
 			expect(form.field_template_options.style.display).not.toBe('none');
 			expect(form.template.value).toBe('uw-vblock');
+			expect(form.previewButton.hidden).toBe(false);
 		});
 	});
 
