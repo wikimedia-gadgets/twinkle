@@ -60,19 +60,13 @@ Twinkle.talkback.callback = function() {
 		name: 'work_area'
 	});
 
-	const previewlink = document.createElement('a');
-	$(previewlink).on('click', () => {
-		Twinkle.talkback.callbacks.preview(result); // |result| is defined below
-	});
-	previewlink.style.cursor = 'pointer';
-	previewlink.textContent = 'Preview';
-	form.append({ type: 'div', id: 'talkbackpreview', label: [previewlink] });
 	form.append({ type: 'div', id: 'twinkletalkback-previewbox', style: 'display: none' });
 
 	form.append({ type: 'submit' });
 
-	var result = form.render();
+	const result = form.render();
 	Window.setContent(result);
+	Window.addFooterButton('Preview', () => Twinkle.talkback.callbacks.preview(result));
 	Window.display();
 	result.previewer = new Morebits.wiki.Preview($(result).find('div#twinkletalkback-previewbox').last()[0]);
 

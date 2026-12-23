@@ -16,8 +16,8 @@ html {
 	--morebits-color-info: #228b22;
 	--morebits-color-warning: #ff4500;
 	--morebits-color-titlebar-links: #3062ad;
-	--morebits-bgcolor-dialog: #f0f8ff;
-	--morebits-bgcolor-titlebar: #bccadf;
+	--morebits-bgcolor-dialog: #f9f9f9;
+	--morebits-bgcolor-titlebar: #efefef;
 }
 
 @media screen {
@@ -28,8 +28,8 @@ html {
 		--morebits-color-info: #6bdb6b;
 		--morebits-color-warning: #ff6d38;
 		--morebits-color-titlebar-links: #8baddf;
-		--morebits-bgcolor-dialog: #141c26;
-		--morebits-bgcolor-titlebar: #1c2a52;
+		--morebits-bgcolor-dialog: #1c1c1c;
+		--morebits-bgcolor-titlebar: #303030;
 	}
 }
 
@@ -42,8 +42,8 @@ html {
 		--morebits-color-info: #6bdb6b;
 		--morebits-color-warning: #ff6d38;
 		--morebits-color-titlebar-links: #8baddf;
-		--morebits-bgcolor-dialog: #141c26;
-		--morebits-bgcolor-titlebar: #1c2a52;
+		--morebits-bgcolor-dialog: #1c1c1c;
+		--morebits-bgcolor-titlebar: #303030;
 	}
 }
 
@@ -70,121 +70,215 @@ html {
 
 form.quickform {
 	box-sizing: border-box;
-	width: 98%;
-	height: 100%;
-	min-height: 0;
-	margin: 0 auto;
-	padding: 0.5em;
+	width: 100%;
+	margin: 0;
+	padding: 0;
 	color: var(--color-base, #202122);
+	line-height: 1.5;
 }
 
-/* use flex layout for quickform to make the scrollbox resize with
-   the dialog, and to keep it from obscuring elements below it */
 form.quickform.has-scrollbox {
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-}
-
-form.quickform * {
-	font-family: sans-serif;
+	flex-grow: 1;
 }
 
 form.quickform fieldset {
-	margin: 0.4em 0 1em;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+form.quickform fieldset + fieldset,
+form.quickform div + fieldset {
+	margin-top: 12px;
+}
+
+form.quickform fieldset + div {
+	margin-top: 8px;
+}
+
+form.quickform legend,
+form.quickform h5,
+form.quickform h6 {
+	padding: 0;
+	margin: 0 0 4px;
+	color: var(--color-emphasized, #101418);
+	font: inherit;
+	font-weight: 600;
 }
 
 form.quickform legend {
+	width: 100%;
 	color: var(--morebits-color-legend);
-	font-weight: bold;
 }
 
+form.quickform h5 > label {
+	font-weight: normal;
+}
+
+form.quickform fieldset + fieldset > legend,
+form.quickform div + fieldset > legend,
+form.quickform div + h5,
+form.quickform h5 + h5,
+form.quickform div + h6 {
+	border-top: 1px solid var(--border-color-muted, rgba(114, 119, 125, 0.28));
+	padding-top: 12px;
+}
+
+form.quickform div + h5,
+form.quickform div + h6 {
+	margin-top: 12px;
+}
+
+form.quickform div + div > h5:first-child {
+	margin-top: 8px;
+}
+
+.morebits-dialog-content .morebits-text,
 form.quickform input[type=text],
+form.quickform input[type=number],
+form.quickform textarea,
 form.quickform select {
-	min-width: 15em;
-	font-size: 110%;
+	box-sizing: border-box;
+	max-width: 100%;
+	min-height: 30px;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 4px;
+	margin: 4px 0;
+	padding: 4px 8px;
+	background-color: var(--background-color-base, #fff);
+	color: inherit;
+	font: inherit;
+	vertical-align: middle;
+	transition: border-color 120ms, box-shadow 120ms;
+}
+
+form.quickform label[for] {
+	cursor: pointer;
+}
+
+form.quickform input[type=text]:not([size]) {
+	width: 15em;
 }
 
 form.quickform select {
-	/* stylelint-disable-next-line color-named */ /* FIXME */
-	border: 1px solid gray;
-	margin-left: 0.2em;
+	width: auto;
+	min-width: min(100%, 15em);
+	cursor: pointer;
+}
+
+form.quickform textarea {
+	display: block;
+	width: 100%;
+	height: 6em;
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features */
+	resize: vertical;
+}
+
+.morebits-dialog-content .morebits-text:hover,
+form.quickform input[type=text]:hover,
+form.quickform input[type=number]:hover,
+form.quickform textarea:hover,
+form.quickform select:hover {
+	border-color: var(--border-color-interactive, #72777d);
+}
+
+.morebits-dialog-content .morebits-text:focus,
+form.quickform input[type=text]:focus,
+form.quickform input[type=number]:focus,
+form.quickform textarea:focus,
+form.quickform select:focus {
+	border-color: var(--color-progressive, #36c);
+	box-shadow: inset 0 0 0 1px var(--color-progressive, #36c);
+	outline: 1px solid transparent;
 }
 
 form.quickform input[type=checkbox],
 form.quickform input[type=radio] {
-	height: 13px;
-	margin-top: 2px;
-	margin-right: 2px;
-	margin-bottom: 2px;
-	padding: 0;
-	width: 13px;
-	vertical-align: top;
+	width: 15px;
+	height: 15px;
+	margin: 3px 6px 3px 0;
+	vertical-align: middle;
+	cursor: pointer;
+	accent-color: var(--background-color-progressive, #36c);
 }
 
-form.quickform div {
-	/* stylelint-disable-next-line declaration-property-unit-disallowed-list */ /* FIXME */
-	line-height: 18px;
+/* Indent wrapped lines without changing the positions of inline links or subgroups. */
+form.quickform .quickformChoice {
+	padding-left: 21px;
+	text-indent: -21px;
 }
 
-form.quickform h5 {
-	margin: 0.5em 0 0;
-	padding: 0.3em 0.2em 0.2em;
-	font-size: 108%; /* 100% is 12px => 108% is 12.96px */
-}
-
-/* only give the top border to headers with something above them */
-form.quickform div + h5,
-form.quickform h5 + h5,
-form.quickform div + div > h5 {
-	border-top: 1px solid #88a;
-}
-
-form.quickform textarea {
-	width: 100%;
-	height: 4em;
-	font-size: 150%;
-}
-
-form.quickform input:disabled + label {
+form.quickform input:disabled + label[for],
+form.quickform input[type=text]:disabled,
+form.quickform input[type=number]:disabled,
+form.quickform textarea:disabled,
+form.quickform select:disabled {
 	color: var(--color-disabled, #72777d);
+	cursor: default;
 }
 
-form.quickform span.quickformDescription {
-	font-style: italic;
+form.quickform input[type=text]:disabled,
+form.quickform input[type=number]:disabled,
+form.quickform textarea:disabled,
+form.quickform select:disabled {
+	border-color: var(--border-color-subtle, #eaecf0);
+	background-color: var(--background-color-disabled-subtle, #eaecf0);
 }
 
-form.quickform span.quickformDescription code {
-	font-style: normal;
-	font-family: monospace;
+form.quickform .quickformDescription {
+	color: var(--color-subtle, #54595d);
 }
 
 form.quickform .quickformSubgroup {
-	margin-bottom: 0.5em;
-	margin-left: 3em;
+	margin: 4px 0 8px;
+	text-indent: 0;
 }
 
-/* The tooltip button and the content itself */
+/* Help icons and popups */
 form.quickform .morebits-tooltipButton {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 1.25em;
+	height: 1.25em;
+	line-height: 1.1;
+	margin: 0 3px 0 5px;
+	text-indent: 0;
+	border: 1px solid currentcolor;
+	border-radius: 50%;
 	color: var(--morebits-color-tooltip);
+	font-size: 85%;
 	font-weight: bold;
+	text-align: center;
+	vertical-align: 0.05em;
 	cursor: help;
-	padding: 0.3em;
+}
+
+form.quickform .morebits-tooltipButton:hover,
+form.quickform .morebits-tooltipButton:focus {
+	color: var(--color-progressive, #36c);
 }
 
 .morebits-ui-tooltip {
 	position: absolute;
 	z-index: 1005;
-	padding: 4px 6px 4px 6px;
-	max-width: 300px;
-	transition: opacity 600ms ease;
+	box-sizing: border-box;
+	padding: 8px 12px;
+	max-width: min(320px, 100vw);
+	transition: opacity 120ms;
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
-	/* stylelint-disable-next-line declaration-property-unit-disallowed-list */ /* FIXME */
-	font-size: 13px;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var(--color-base, #202122);
 	background: var(--background-color-neutral-subtle, #f8f9fa);
-	border: 2px solid var(--border-color-base, #a2ab91);
-	box-shadow: 0 0 5px #a2ab91;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 6px;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
 }
 
 .morebits-ui-tooltip.visible {
@@ -192,166 +286,243 @@ form.quickform .morebits-tooltipButton {
 	visibility: visible;
 }
 
-/* Scrollbox styles, for use within Morebits.SimpleWindow */
+/* Scrollable lists, previews and status messages */
+div.morebits-scrollbox,
+div.morebits-previewbox,
+div.morebits-usertext {
+	box-sizing: border-box;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 4px;
+	margin: 8px 0;
+	padding: 10px 12px;
+	overflow: auto;
+}
 
 div.morebits-scrollbox {
 	background: var(--background-color-base, #fff);
-	/* stylelint-disable-next-line color-named */ /* FIXME */
-	border: 1px solid gray;
-	margin-bottom: 0.6em;
-	margin-top: 0.6em;
-	height: auto;
-	flex-grow: 1;
-	min-height: 0;
-	overflow: auto;
-	padding: 6px 6px 0;
-}
-
-div.morebits-scrollbox > h5:first-child {
-	border: 0;
-	margin-top: 0;
-	padding-top: 0;
-}
-
-div.morebits-scrollbox > :last-child {
-	margin-bottom: 6px;
-}
-
-/* Previewbox */
-
-div.morebits-previewbox {
-	border: 2px inset;
-	margin: 0.4em auto 0.2em;
-	padding: 0.2em 0.4em;
+	flex: 1 1 auto;
+	min-height: 6em;
 }
 
 div.morebits-usertext {
-	border: 1px solid #a2a9b1;
 	background-color: var(--background-color-neutral-subtle, #f8f9fa);
-	padding: 5px;
-	font-size: 95%;
+}
+
+.morebits-dialog .morebits_status_status::before {
+	content: '';
+	display: inline-block;
+	width: 0.75em;
+	height: 0.75em;
+	margin-right: 6px;
+	border: 2px solid var(--border-color-subtle, #eaecf0);
+	border-top-color: currentcolor;
+	border-radius: 50%;
+	vertical-align: -0.1em;
+	animation: morebits-spin 900ms linear infinite;
+}
+
+@keyframes morebits-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.morebits-dialog .morebits_status_status::before {
+		animation: none;
+	}
 }
 
 /* Morebits.SimpleWindow */
 
 .morebits-dialog {
-	padding: 0.2em;
-	border: 1px #666 solid;
-	font-family: sans-serif;
-	background-color: var(--morebits-bgcolor-dialog);
+	position: absolute;
+	z-index: 500;
 	display: flex;
 	flex-direction: column;
-	position: absolute;
+	box-sizing: border-box;
+	min-width: min(280px, 100vw);
+	min-height: min(200px, 100vh);
+	max-width: 100vw;
 	overflow: hidden;
-	min-width: 150px;
-	min-height: 150px;
-	/* z-index will be adjusted upwards by JS if there are multiple dialogs open and a dialog gets clicked on. */
-	z-index: 500;
-	/* top, left, width, height, and max-height are set via JS. */
+	border: 1px solid #666;
+	border-radius: 8px;
+	background-color: var(--morebits-bgcolor-dialog);
+	color: var(--color-base, #202122);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 12px 40px rgba(0, 0, 0, 0.18);
+	font-size: 0.8125rem;
+	line-height: 1.5;
 }
 
-.morebits-dialog-resizer {
-	position: absolute;
-	right: -5px;
-	bottom: -5px;
-	height: 20px;
-	width: 20px;
-	cursor: se-resize;
-	background-image: url(data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB2aWV3Qm94PSIwIDAgMTYgMTYiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+Cgk8ZyBzdHJva2U9IiM3MmE3Y2UiPgoJCTxwYXRoIGQ9Im0wIDEwTDEwIDAiLz4KCQk8cGF0aCBkPSJtNCAxMEwxMCA0Ii8+CgkJPHBhdGggZD0ibTggMTBMMTAgOCIvPgoJPC9nPgo8L3N2Zz4K);
-}
-
-/* px translations in comments are w.r.t standard browser settings,
-   in other settings, the sizes would be scaled accordingly */
-.skin-vector .morebits-dialog {
-	font-size: 75%; /* 100% is 16px => 75% is 12px */
-}
-
-.skin-timeless .morebits-dialog {
-	font-size: 79%; /* 100% is 15.2px => 79% is 12.008px */
-}
-
-.skin-monobook .morebits-dialog,
-.skin-modern .morebits-dialog {
-	font-size: 120%; /* 100% is 10px => 120% is 12px */
-}
-
-.morebits-dialog .morebits-dialog-titlebar {
-	height: 1em;
-	min-height: 1em;
+.morebits-dialog-titlebar {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	padding: 2px 10px 2px 16px;
+	border-bottom: 1px solid var(--border-color-muted, rgba(114, 119, 125, 0.28));
 	background-color: var(--morebits-bgcolor-titlebar);
-	font: bold 108% sans-serif; /* 100% is 12px (from above) => 108% is 12.96px */
-	overflow: hidden;
-	padding: 0.4em 0.3em 0.5em;
-	white-space: nowrap;
-	display: flex; /* needed so that align-items can be used */
-	align-items: center; /* to vertically center the close button */
 	cursor: move;
-	position: relative; /* so that the close button can be positioned relative to titlebar */
+}
+
+.morebits-dialog-title {
+	flex-grow: 1;
+	min-width: 0;
+	font-size: 1.125em;
+	font-weight: 600;
+	color: var(--color-emphasized, #101418);
+	overflow-wrap: break-word; /* fallback for Safari < 15.4 */
+	overflow-wrap: anywhere;
 }
 
 .morebits-dialog-scriptname {
 	font-weight: normal;
 }
 
-.morebits-dialog .morebits-dialog-close {
-	position: absolute;
-	right: 0;
-	background-color: transparent;
-	border: 0;
-	font-size: 1.2em;
-	font-weight: bold;
-	padding: 5px 10px;
-	cursor: pointer;
-	border-radius: 50%;
-	transition: background-color 0.2s, color 0.2s;
-}
-
-.morebits-dialog .morebits-dialog-close:hover {
-	background-color: #eee;
-	color: #000;
-}
-
-.morebits-dialog .morebits-dialog-close span {
-	margin: 0.33em;
-}
-
-.morebits-dialog .morebits-dialog-content {
+.morebits-dialog-close {
+	flex: 0 0 32px;
+	height: 32px;
+	margin-left: 8px;
 	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background-color: transparent;
+	color: var(--color-subtle, #54595d);
+	font-size: 170%;
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color 120ms;
+}
+
+.morebits-dialog-close:hover {
+	background-color: var(--background-color-neutral, #eaecf0);
+	color: var(--color-emphasized, #101418);
+}
+
+.morebits-dialog-content {
+	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	box-sizing: border-box;
-	height: 100%;
-	flex-grow: 1;
-	overflow-y: auto;
+	flex: 1 1 auto;
 	min-height: 0;
+	padding: 16px;
+	overflow: auto;
 }
 
-.morebits-dialog .morebits-dialog-buttonpane {
+.morebits-dialog-buttonpane {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	flex-shrink: 0;
+	padding: 8px 16px;
+	border-top: 1px solid var(--border-color-muted, rgba(114, 119, 125, 0.28));
 	background-color: var(--morebits-bgcolor-titlebar);
-	margin: auto 0 0;
-	padding: 0.3em 1.4em 0.5em 1.2em;
-}
-
-.morebits-dialog .morebits-dialog-buttonpane button {
-	margin-top: 0.2em;
 }
 
 .morebits-dialog-buttons {
-	font-size: 108%; /* 100% is 12px => 108% is 12.96px */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.morebits-dialog-buttons button,
+form.quickform input[type=button],
+form.quickform input[type=submit],
+.morebits-dialog-content button.morebits-secondary {
+	box-sizing: border-box;
+	min-height: 32px;
+	padding: 4px 12px;
+	margin: 2px 8px 2px 0;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 4px;
+	background-color: var(--background-color-base, #fff);
+	color: var(--color-base, #202122);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 120ms, border-color 120ms;
+}
+
+.morebits-dialog-buttons button:hover,
+form.quickform input[type=button]:hover,
+.morebits-dialog-content button.morebits-secondary:hover {
+	background-color: var(--background-color-neutral, #eaecf0);
+}
+
+.morebits-dialog-buttons button:first-child,
+form.quickform input[type=submit] {
+	background-color: var(--background-color-progressive, #36c);
+	border-color: transparent;
+	color: var(--color-inverted, #fff);
+}
+
+.morebits-dialog-buttons button:disabled,
+form.quickform input[type=button]:disabled,
+form.quickform input[type=submit]:disabled {
+	background-color: var(--background-color-disabled, #dadde3);
+	border-color: transparent;
+	color: var(--color-disabled, #72777d);
+	cursor: default;
+}
+
+.morebits-dialog-buttons button:first-child:enabled:hover,
+form.quickform input[type=submit]:enabled:hover {
+	background-color: var(--background-color-progressive--hover, #3056a9);
 }
 
 .morebits-dialog-footerlinks {
-	font-size: 97%; /* 100% is 12px (from above) => 97% is 11.64px */
-	float: right;
-	margin: 0.7em 0.4em 0 0;
+	flex: 1 1 14em;
+	text-align: right;
+	color: var(--color-subtle, #54595d);
+	font-size: 92%;
+	line-height: 1.8;
 }
 
-.morebits-dialog .morebits-dialog-footerlinks a {
+.morebits-dialog-footerlinks a {
+	white-space: nowrap;
 	color: var(--morebits-color-titlebar-links);
+	text-decoration: none;
 }
 
-.morebits-dialog-buttons[data-empty] + .morebits-dialog-footerlinks {
-	margin: 0.1em 0.4em -0.2em 0;
+.morebits-dialog-footerlinks a:hover {
+	color: var(--color-progressive, #36c);
+	text-decoration: underline;
+}
+
+.morebits-dialog-resizer {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	height: 16px;
+	width: 16px;
+	cursor: se-resize;
+}
+
+.morebits-dialog-resizer::before,
+.morebits-dialog-resizer::after {
+	content: '';
+	position: absolute;
+	right: 3px;
+	bottom: 7px;
+	width: 12px;
+	height: 1px;
+	background: var(--border-color-base, #a2a9b1);
+	transform: rotate(-45deg);
+}
+
+.morebits-dialog-resizer::after {
+	width: 6px;
+	bottom: 5px;
+}
+
+@media (max-width: 480px) {
+	.morebits-dialog-footerlinks {
+		flex-basis: 100%;
+		text-align: left;
+	}
+
+	.morebits-dialog-content {
+		padding: 12px;
+	}
 }
 
 .morebits-dialog-overlay {
@@ -386,7 +557,7 @@ div.morebits-usertext {
 	margin: 4px 0;
 	padding: 2px 26px 2px 2px;
 	border-radius: 4px;
-	font-size: 108%;
+	transition: border-color 120ms, box-shadow 120ms;
 	cursor: text;
 }
 
@@ -412,10 +583,10 @@ div.morebits-usertext {
 	cursor: pointer;
 }
 
-.morebits-select input {
+.morebits-select input[role=combobox] {
 	flex: 1 1 6em;
 	min-width: 0;
-	height: 1.8em;
+	height: 1.57em;
 	margin: 2px;
 	padding: 0 4px;
 	border: 0;
@@ -436,7 +607,7 @@ div.morebits-usertext {
 	align-items: center;
 	box-sizing: border-box;
 	max-width: calc(100% - 4px);
-	min-height: 1.8em;
+	min-height: 1.57em;
 	margin: 2px;
 	padding-left: 7px;
 	background: var(--background-color-neutral, #eaecf0);
@@ -449,7 +620,7 @@ div.morebits-usertext {
 	min-width: 0;
 }
 
-.morebits-select .morebits-select-tag button {
+.morebits-select .morebits-select-tag button[type=button] {
 	background: transparent;
 	color: var(--color-subtle, #54595d);
 	border: 0;
@@ -457,11 +628,11 @@ div.morebits-usertext {
 	margin-left: 3px;
 	padding: 0 5px;
 	font-size: 140%;
-	line-height: 1.3;
+	line-height: 1.1;
 	cursor: pointer;
 }
 
-.morebits-select .morebits-select-tag button:hover {
+.morebits-select .morebits-select-tag button[type=button]:hover {
 	background: var(--background-color-interactive, #dadde3);
 	color: var(--color-emphasized, #101418);
 }

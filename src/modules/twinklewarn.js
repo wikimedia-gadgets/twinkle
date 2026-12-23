@@ -115,19 +115,13 @@ Twinkle.warn.callback = function twinklewarnCallback() {
 	const more = form.append({ type: 'field', name: 'reasonGroup', label: 'Warning information' });
 	more.append({ type: 'textarea', label: 'Optional message:', name: 'reason', tooltip: 'Perhaps a reason, or that a more detailed notice must be appended' });
 
-	const previewlink = document.createElement('a');
-	$(previewlink).on('click', () => {
-		Twinkle.warn.callbacks.preview(result); // |result| is defined below
-	});
-	previewlink.style.cursor = 'pointer';
-	previewlink.textContent = 'Preview';
-	more.append({ type: 'div', id: 'warningpreview', label: [previewlink] });
 	more.append({ type: 'div', id: 'twinklewarn-previewbox', style: 'display: none' });
 
 	more.append({ type: 'submit', label: 'Submit' });
 
-	var result = form.render();
+	const result = form.render();
 	dialog.setContent(result);
+	dialog.addFooterButton('Preview', () => Twinkle.warn.callbacks.preview(result));
 	dialog.display();
 	result.main_group.root = result;
 	if (!Twinkle.getPref('oldSelect')) {

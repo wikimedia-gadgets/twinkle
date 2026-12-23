@@ -207,19 +207,13 @@ Twinkle.xfd.callback = function twinklexfdCallback() {
 		name: 'work_area'
 	});
 
-	const previewlink = document.createElement('a');
-	$(previewlink).on('click', () => {
-		Twinkle.xfd.callbacks.preview(result); // |result| is defined below
-	});
-	previewlink.style.cursor = 'pointer';
-	previewlink.textContent = 'Preview';
-	form.append({ type: 'div', id: 'xfdpreview', label: [previewlink] });
 	form.append({ type: 'div', id: 'twinklexfd-previewbox', style: 'display: none' });
 
 	form.append({ type: 'submit' });
 
-	var result = form.render();
+	const result = form.render();
 	Window.setContent(result);
+	Window.addFooterButton('Preview', () => Twinkle.xfd.callbacks.preview(result));
 	Window.display();
 	result.previewer = new Morebits.wiki.Preview($(result).find('div#twinklexfd-previewbox').last()[0]);
 

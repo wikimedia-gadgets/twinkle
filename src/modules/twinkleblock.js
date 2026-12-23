@@ -127,6 +127,8 @@ Twinkle.block.callback = function twinkleblockCallback() {
 
 	const result = form.render();
 	blockWindow.setContent(result);
+	result.previewButton = blockWindow.addFooterButton('Preview', () => Twinkle.block.callback.preview(result));
+	result.previewButton.hidden = true;
 	blockWindow.display();
 	result.root = result;
 
@@ -651,12 +653,6 @@ Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction
 			});
 		}
 
-		const $previewlink = $('<a id="twinkleblock-preview-link">Preview</a>');
-		$previewlink.off('click').on('click', () => {
-			Twinkle.block.callback.preview($form[0]);
-		});
-		$previewlink.css({cursor: 'pointer'});
-		fieldTemplateOptions.append({ type: 'div', id: 'blockpreview', label: [$previewlink[0]] });
 		fieldTemplateOptions.append({ type: 'div', id: 'twinkleblock-previewbox', style: 'display: none' });
 	} else if (fieldPreset) {
 		// Only visible for arbitration enforcement, toggled in change_preset
@@ -707,6 +703,7 @@ Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction
 		$form.find('[name=namespacerestrictions]').val(null).trigger('change');
 	}
 
+	$form[0].previewButton.hidden = !fieldTemplateOptions;
 	if (fieldTemplateOptions) {
 		oldfield = $form.find('fieldset[name="field_template_options"]')[0];
 		oldfield.parentNode.replaceChild(fieldTemplateOptions.render(), oldfield);
@@ -1586,6 +1583,7 @@ Twinkle.block.callback.change_preset = function twinkleblockCallbackChangePreset
 		delete form.dataset.presetDisabledTemplate;
 	}
 
+	form.previewButton.hidden = !$template.prop('checked');
 	if (form.template) {
 		form.template.value = Twinkle.block.blockPresetsInfo[key].templateName || key;
 		Twinkle.block.callback.change_template(e);
