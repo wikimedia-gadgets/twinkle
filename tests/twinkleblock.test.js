@@ -67,6 +67,47 @@ describe('modules/twinkleblock', () => {
 		});
 	});
 
+	describe('preview', () => {
+		let form;
+
+		beforeEach(() => {
+			document.body.innerHTML = '<form></form>';
+			form = document.querySelector('form');
+			// The "Block user from sending email" option (noemail) is not shown
+			// for temporary accounts and IPs, so leave it out here too.
+			['article', 'area', 'block_reason', 'dstopic', 'disabletalk', 'nocreate', 'autoblock', 'hardblock'].forEach((name) => {
+				form[name] = document.createElement('input');
+				form[name].type = 'checkbox';
+				form[name].value = '';
+			});
+			form.template = { value: 'uw-tablock' };
+			form.expiry = { value: '31 hours' };
+			form.previewer = { beginRender: jest.fn() };
+			jest.spyOn(Twinkle.block.callback, 'getBlockNoticeWikitext').mockReturnValue('{{subst:uw-tablock}}');
+		});
+
+		afterEach(() => {
+			jest.restoreAllMocks();
+			document.body.innerHTML = '';
+		});
+
+		// https://github.com/wikimedia-gadgets/twinkle/issues/2397
+		test('regression test: renders the preview when there is no email block option', () => {
+			Twinkle.block.callback.preview(form);
+
+			expect(Twinkle.block.callback.getBlockNoticeWikitext).toHaveBeenCalledWith(expect.objectContaining({ noemail: false }));
+			expect(form.previewer.beginRender).toHaveBeenCalledWith('{{subst:uw-tablock}}', expect.any(String));
+		});
+
+		test('uses the email option from the template options when there is no email block option', () => {
+			form.noemail_template = { checked: true }; // eslint-disable-line camelcase
+
+			Twinkle.block.callback.preview(form);
+
+			expect(Twinkle.block.callback.getBlockNoticeWikitext).toHaveBeenCalledWith(expect.objectContaining({ noemail: true }));
+		});
+	});
+
 	describe('combineFormDataAndFieldTemplateOptions', () => {
 		// https://github.com/wikimedia-gadgets/twinkle/issues/2106
 		test('regression test: merging true and undefined should return true', () => {
