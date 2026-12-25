@@ -4,7 +4,9 @@ exports[`quickform checkbox elements (with data-single attribute) 1`] = `
 <div
   id="node_5"
 >
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       checked="checked"
       data-single="data-single"
@@ -19,7 +21,9 @@ exports[`quickform checkbox elements (with data-single attribute) 1`] = `
       checkbox 1
     </label>
   </div>
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       data-single="data-single"
       id="node_5_1"
@@ -40,7 +44,9 @@ exports[`quickform checkbox elements 1`] = `
 <div
   id="node_4"
 >
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       id="node_4_0"
       name="checkboxlist1"
@@ -53,7 +59,9 @@ exports[`quickform checkbox elements 1`] = `
       checkbox 1
     </label>
   </div>
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       checked="checked"
       id="node_4_1"
@@ -124,7 +132,9 @@ exports[`quickform radio elements 1`] = `
 <div
   id="node_6"
 >
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       data-single="data-single"
       id="node_6_0"
@@ -138,7 +148,9 @@ exports[`quickform radio elements 1`] = `
       radio 1
     </label>
   </div>
-  <div>
+  <div
+    class="quickformChoice"
+  >
     <input
       checked="checked"
       data-single="data-single"
