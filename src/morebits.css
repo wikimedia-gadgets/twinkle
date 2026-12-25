@@ -368,13 +368,168 @@ div.morebits-usertext {
 	z-index: 701;
 }
 
-/* Override select2 silliness */
-.select2-morebits,
-.select2-morebits .select2-results,
-.select2-morebits .select2-results__option[aria-selected=true],
-.select2-morebits .select2-selection__rendered,
-.select2-morebits .select2-selection--multiple,
-.select2-morebits .select2-selection__choice {
-	background: var(--background-color-base, #fff) !important;
-	color: inherit !important;
+/* Morebits.searchableSelect */
+
+.morebits-select,
+.morebits-select-popup {
+	box-sizing: border-box;
+	background: var(--background-color-base, #fff);
+	color: var(--color-base, #202122);
+	border: 1px solid var(--border-color-base, #a2a9b1);
+}
+
+.morebits-select {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	margin: 4px 0;
+	padding: 2px 26px 2px 2px;
+	border-radius: 4px;
+	font-size: 108%;
+	cursor: text;
+}
+
+.morebits-select:hover {
+	border-color: var(--border-color-interactive, #72777d);
+}
+
+.morebits-select:focus-within {
+	border-color: var(--color-progressive, #36c);
+	box-shadow: inset 0 0 0 1px var(--color-progressive, #36c);
+}
+
+.morebits-select::after {
+	content: '';
+	position: absolute;
+	right: 11px;
+	top: calc(50% - 6px);
+	width: 7px;
+	height: 7px;
+	border: solid var(--color-subtle, #54595d);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+	cursor: pointer;
+}
+
+.morebits-select input {
+	flex: 1 1 6em;
+	min-width: 0;
+	height: 1.8em;
+	margin: 2px;
+	padding: 0 4px;
+	border: 0;
+	outline: 0;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	text-overflow: ellipsis;
+}
+
+.morebits-select input[aria-expanded=false] {
+	caret-color: transparent;
+	cursor: pointer;
+}
+
+.morebits-select-tag {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	max-width: calc(100% - 4px);
+	min-height: 1.8em;
+	margin: 2px;
+	padding-left: 7px;
+	background: var(--background-color-neutral, #eaecf0);
+	border-radius: 3px;
+	overflow-wrap: break-word; /* fallback for Safari < 15.4 */
+	overflow-wrap: anywhere;
+}
+
+.morebits-select .morebits-select-tag a {
+	min-width: 0;
+}
+
+.morebits-select .morebits-select-tag button {
+	background: transparent;
+	color: var(--color-subtle, #54595d);
+	border: 0;
+	border-radius: 3px;
+	margin-left: 3px;
+	padding: 0 5px;
+	font-size: 140%;
+	line-height: 1.3;
+	cursor: pointer;
+}
+
+.morebits-select .morebits-select-tag button:hover {
+	background: var(--background-color-interactive, #dadde3);
+	color: var(--color-emphasized, #101418);
+}
+
+.morebits-select[data-placement=below] {
+	border-radius: 4px 4px 0 0;
+}
+
+.morebits-select[data-placement=above] {
+	border-radius: 0 0 4px 4px;
+}
+
+.morebits-select-popup {
+	position: fixed;
+	z-index: 1;
+	overflow-y: auto;
+	overflow-wrap: break-word; /* fallback for Safari < 15.4 */
+	overflow-wrap: anywhere;
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features */
+	overscroll-behavior: contain;
+	border-width: 0 1px 1px;
+	border-radius: 0 0 4px 4px;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+	cursor: default;
+}
+
+.morebits-select[data-placement=above] .morebits-select-popup {
+	border-width: 1px 1px 0;
+	border-radius: 4px 4px 0 0;
+}
+
+.morebits-select-popup strong,
+.morebits-select-popup [role=status]:not(:empty) {
+	display: block;
+	color: var(--color-subtle, #54595d);
+	padding: 5px 8px;
+}
+
+.morebits-select-popup strong {
+	font-size: 95%;
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+}
+
+.morebits-select-popup [role=option] {
+	position: relative;
+	padding: 3px 28px 3px 8px;
+	cursor: pointer;
+}
+
+.morebits-select-popup [role=group] [role=option] {
+	padding-left: 16px;
+}
+
+.morebits-select-popup [aria-selected=true]::after {
+	content: '✓';
+	position: absolute;
+	right: 9px;
+	color: var(--color-progressive, #36c);
+	font-weight: bold;
+}
+
+.morebits-select-active {
+	background: var(--background-color-progressive-subtle, #eaf3ff);
+}
+
+.morebits-select-popup mark {
+	background: transparent;
+	color: inherit;
+	text-decoration: underline;
+	font-weight: bold;
 }

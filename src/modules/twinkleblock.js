@@ -675,81 +675,34 @@ Twinkle.block.callback.change_action = function twinkleblockCallbackChangeAction
 		oldfield.parentNode.replaceChild(fieldBlockOptions.render(), oldfield);
 		$form.find('fieldset[name="field_64"]').show();
 
-		$form.find('[name=pagerestrictions]').select2({
-			theme: 'default select2-morebits',
-			width: '100%',
-			placeholder: 'Select pages to block user from',
-			language: {
-				errorLoading: function() {
-					return 'Incomplete or invalid search term';
-				}
-			},
-			maximumSelectionLength: 10, // Software limitation [[phab:T202776]]
-			minimumInputLength: 1, // prevent ajax call when empty
-			ajax: {
-				url: mw.util.wikiScript('api'),
-				dataType: 'json',
-				delay: 100,
-				data: function(params) {
-					const title = mw.Title.newFromText(params.term);
+		if (partialBox) {
+			Morebits.searchableSelect($form[0].pagerestrictions, {
+				placeholder: 'Select pages to block user from',
+				limit: 10, // Software limitation [[phab:T202776]]
+				search: (term) => {
+					const title = mw.Title.newFromText(term);
 					if (!title) {
-						return;
+						return Promise.reject();
 					}
-					return {
+					return api.get({
 						action: 'query',
-						format: 'json',
 						list: 'allpages',
 						apfrom: title.title,
 						apnamespace: title.namespace,
-						aplimit: '10'
-					};
+						aplimit: 10
+					}).then((data) => data.query.allpages.map((page) => page.title));
 				},
-				processResults: function(data) {
-					return {
-						results: data.query.allpages.map((page) => {
-							const title = mw.Title.newFromText(page.title, page.ns).toText();
-							return {
-								id: title,
-								text: title
-							};
-						})
-					};
-				}
-			},
-			templateSelection: function(choice) {
-				return $('<a>').text(choice.text).attr({
-					href: mw.util.getUrl(choice.text),
-					target: '_blank'
-				});
-			}
-		});
-
-		$form.find('[name=namespacerestrictions]').select2({
-			theme: 'default select2-morebits',
-			width: '100%',
-			matcher: Morebits.select2.matchers.wordBeginning,
-			language: {
-				searching: Morebits.select2.queryInterceptor
-			},
-			templateResult: Morebits.select2.highlightSearchMatches,
-			placeholder: 'Select namespaces to block user from'
-		});
-
-		mw.util.addCSS(
-			// Reduce padding
-			'.select2-results .select2-results__option { padding-top: 1px; padding-bottom: 1px; }' +
-			// Adjust font size
-			'.select2-container .select2-dropdown .select2-results { font-size: 13px; }' +
-			'.select2-container .selection .select2-selection__rendered { font-size: 13px; }' +
-			// Remove black border
-			'.select2-container--default.select2-container--focus .select2-selection--multiple { border: 1px solid #aaa; }' +
-			// Make the tiny cross larger
-			'.select2-selection__choice__remove { font-size: 130%; }'
-		);
+				getUrl: (title) => mw.util.getUrl(title)
+			});
+			Morebits.searchableSelect($form[0].namespacerestrictions, {
+				placeholder: 'Select namespaces to block user from',
+				wordBeginning: true
+			});
+		}
 	} else {
 		$form.find('fieldset[name="field_block_options"]').hide();
 		$form.find('fieldset[name="field_64"]').hide();
-		// Clear select2 options
+		// Clear partial block restrictions
 		$form.find('[name=pagerestrictions]').val(null).trigger('change');
 		$form.find('[name=namespacerestrictions]').val(null).trigger('change');
 	}

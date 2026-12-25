@@ -130,6 +130,12 @@ Twinkle.warn.callback = function twinklewarnCallback() {
 	dialog.setContent(result);
 	dialog.display();
 	result.main_group.root = result;
+	if (!Twinkle.getPref('oldSelect')) {
+		result.warningSearch = Morebits.searchableSelect(result.sub_group, {
+			placeholder: 'Search warning templates',
+			matchGroups: true
+		});
+	}
 	result.previewer = new Morebits.wiki.Preview($(result).find('div#twinklewarn-previewbox').last()[0]);
 
 	// Potential notices for staleness and missed reverts
@@ -1608,40 +1614,14 @@ Twinkle.warn.callback.change_category = function twinklewarnCallbackChangeCatego
 };
 
 Twinkle.warn.callback.postCategoryCleanup = function twinklewarnCallbackPostCategoryCleanup(e) {
+	const form = e.target.root;
 	// clear overridden label on article textbox
-	Morebits.QuickForm.setElementTooltipVisibility(e.target.root.article, true);
-	Morebits.QuickForm.resetElementLabel(e.target.root.article);
-	// Trigger custom label/change on main category change
-	Twinkle.warn.callback.change_subcategory(e);
-
-	// Use select2 to make the select menu searchable
-	if (!Twinkle.getPref('oldSelect')) {
-		$('select[name=sub_group]')
-			.select2({
-				theme: 'default select2-morebits',
-				width: '100%',
-				matcher: Morebits.select2.matchers.optgroupFull,
-				templateResult: Morebits.select2.highlightSearchMatches,
-				language: {
-					searching: Morebits.select2.queryInterceptor
-				}
-			})
-			.change(Twinkle.warn.callback.change_subcategory);
-
-		$('.select2-selection').on('keydown', Morebits.select2.autoStart).trigger('focus');
-
-		mw.util.addCSS(
-			// Increase height
-			'.select2-container .select2-dropdown .select2-results > .select2-results__options { max-height: 350px; }' +
-
-			// Reduce padding
-			'.select2-results .select2-results__option { padding-top: 1px; padding-bottom: 1px; }' +
-			'.select2-results .select2-results__group { padding-top: 1px; padding-bottom: 1px; } ' +
-
-			// Adjust font size
-			'.select2-container .select2-dropdown .select2-results { font-size: 13px; }' +
-			'.select2-container .selection .select2-selection__rendered { font-size: 13px; }'
-		);
+	Morebits.QuickForm.setElementTooltipVisibility(form.article, true);
+	Morebits.QuickForm.resetElementLabel(form.article);
+	// Refresh the search field and run the same handler as a manual selection.
+	form.sub_group.dispatchEvent(new Event('change', { bubbles: true }));
+	if (form.warningSearch) {
+		form.warningSearch.focus();
 	}
 };
 
