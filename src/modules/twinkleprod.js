@@ -82,7 +82,7 @@ Twinkle.prod.callback = function twinkleprodCallback() {
 			{
 				label: 'LLM PROD (proposed deletion of LLM-generated articles)',
 				value: 'llmprod',
-				tooltip: 'Proposed deletion of articles that coincides in timing and pattern with contributions by the same user which have been determined to be AI-generated, and has no significant contributions by other editors, per [[WP:LLMPROD]]'
+				tooltip: 'Proposed deletion of articles presumed to be LLM-generated, per [[WP:LLMPROD]]'
 			}
 		]
 	});
@@ -122,9 +122,16 @@ Twinkle.prod.callback.prodtypechanged = function(event) {
 		label: 'Parameters',
 		name: 'parameters'
 	});
+
+	// Preserve the reason when switching PROD types.
+	if (event.target.form.reason) {
+		Twinkle.prod.defaultReason = event.target.form.reason.value;
+	}
+
 	// create prod type dependant controls
 	switch (event.target.values) {
 		case 'prod':
+		case 'llmprod':
 			field.append({
 				type: 'checkbox',
 				list: [
@@ -137,6 +144,12 @@ Twinkle.prod.callback.prodtypechanged = function(event) {
 					}
 				]
 			});
+			if (event.target.values === 'llmprod') {
+				field.append({
+					type: 'div',
+					label: "Please note that for [[WP:LLMPROD|LLMPROD]] to apply, the creator must be inactive or blocked for LLM use, or consents to cleanup. The article must match the timing and pattern of the author's AI-generated edits and should have no significant contributions from others."
+				});
+			}
 			field.append({
 				type: 'textarea',
 				name: 'reason',
@@ -146,11 +159,6 @@ Twinkle.prod.callback.prodtypechanged = function(event) {
 			break;
 
 		case 'prodblp':
-			// first, remember the prod value that the user entered in the textarea, in case they want to switch back. We can abuse the config field for that.
-			if (event.target.form.reason) {
-				Twinkle.prod.defaultReason = event.target.form.reason.value;
-			}
-
 			field.append({
 				type: 'checkbox',
 				list: [
@@ -170,95 +178,6 @@ Twinkle.prod.callback.prodtypechanged = function(event) {
 			field.append({
 				type: 'div',
 				label: boldtext
-			});
-			break;
-
-		case 'llmprod':
-			if (event.target.form.reason) {
-				Twinkle.prod.defaultReason = event.target.form.reason.value;
-			}
-			field.append({
-				type: 'checkbox',
-				list: [
-					{
-						label: 'Notify page creator if possible',
-						value: 'notify',
-						name: 'notify',
-						tooltip: "A notification template will be placed on the creator's talk page if this is selected.",
-						checked: true
-					}
-				]
-			});
-			var reminder = document.createElement('b');
-			reminder.appendChild(document.createTextNode('Please note that the following requirements from [[WP:LLMPROD#Requirements]] must apply:'));
-			field.append({
-				type: 'div',
-				label: reminder
-			});
-			var req1 = document.createElement('p');
-			req1.appendChild(document.createTextNode('1. The editor who added the content is either:'));
-			field.append({
-				type: 'div',
-				label: req1
-			});
-			field.append({
-				type: 'radio',
-				name: 'llm_req1',
-				list: [
-					{
-						label: 'blocked for AI use',
-						value: 'blocked',
-						checked: true,
-						tooltip: 'Including partial blocks.'
-					},
-					{
-						label: 'inactive',
-						value: 'inactive',
-						tooltip: 'Defined as having not made more than 5 mainspace edits in the last 30 days.'
-					},
-					{
-						label: 'disclosed using AI and consents to clean-up of their past edits',
-						value: 'disclosed',
-						subgroup: [
-							{
-								name: 'llm_link',
-								type: 'input',
-								label: 'at',
-								tooltip: 'Where the editor disclosed using AI and consents to clean-up.'
-							}
-						]
-					},
-					{
-						label: 'or there is consensus at a noticeboard such as [[WP:AINB]] or [[WP:ANI]] that presumptive removal is appropriate.',
-						value: 'consensus',
-						subgroup: [
-							{
-								name: 'llm_link',
-								type: 'input',
-								label: 'at',
-								tooltip: 'Where the consenus is reached.'
-							}
-						]
-					}
-				]
-			});
-			var req2 = document.createElement('p');
-			req2.appendChild(document.createTextNode('2. If a block remains active, it is not being appealed or discussed, and it is old enough such that the blocked editor has had sufficient time to appeal.'));
-			field.append({
-				type: 'div',
-				label: req2
-			});
-			var req3 = document.createElement('p');
-			req3.appendChild(document.createTextNode('3. The contributions to be removed coincide in timing and pattern with edits determined to very likely be AI-generated.'));
-			field.append({
-				type: 'div',
-				label: req3
-			});
-			field.append({
-				type: 'textarea',
-				name: 'reason',
-				label: 'Additonal reasons for proposed deletion:',
-				value: Twinkle.prod.defaultReason
 			});
 			break;
 
@@ -354,23 +273,6 @@ Twinkle.prod.callbacks = {
 			const prod_re = /{{\s*(?:Prod blp|Prod llm|Proposed deletion)\/dated(?: files)?\s*\|(?:{{[^{}]*}}|[^{}])*}}/i;
 			let summaryText;
 
-			if (params.llm) {
-				switch (params.llm_req1) {
-					case 'blocked':
-						params.req1String = 'Author is blocked for AI use.';
-						break;
-					case 'inactive':
-						params.req1String = 'Author is inactive.';
-						break;
-					case 'disclosed':
-						params.req1String = 'Author disclosed using AI and consents to clean-up of their past edits' + (params.llm_link ? ' at ' + params.llm_link : '') + '.';
-						break;
-					case 'consensus':
-						params.req1String = 'There is consensus' + (params.llm_link ? ' at ' + params.llm_link : '') + ' that presumptive removal is appropriate.';
-						break;
-				}
-			}
-
 			if (!prod_re.test(text)) {
 
 				// Page previously PROD-ed
@@ -392,8 +294,10 @@ Twinkle.prod.callbacks = {
 					summaryText = 'Proposing article for deletion per [[WP:BLPPROD]].';
 					tag = '{{subst:prod blp' + (params.usertalk ? '|help=off' : '') + '}}';
 				} else if (params.llm) {
-					summaryText = 'Proposing article for deletion per [[WP:LLMPROD]]. ' + params.req1String + ' Feel free to reinstate by following [[WP:LLMPRVOBJ|the procedures for disputing presumptive removal of LLM-generated content]].';
-					tag = '{{subst:prod llm|concern=' + Morebits.string.formatReasonText(params.req1String + ' ' + params.reason) + '|user=' + params.initialContrib + (params.usertalk ? '|help=off' : '') + '}}';
+					summaryText = 'Proposing article for deletion per [[WP:LLMPROD]].';
+					tag = '{{subst:prod llm|user=' + params.initialContrib +
+						(params.reason ? '|concern=' + Morebits.string.formatReasonText(params.reason) : '') +
+						(params.usertalk ? '|help=off' : '') + '}}';
 				} else {
 					summaryText = 'Proposing ' + namespace + ' for deletion per [[WP:PROD]].';
 					tag = '{{subst:prod|1=' + Morebits.string.formatReasonText(params.reason) + (params.usertalk ? '|help=off' : '') + '}}';
@@ -421,9 +325,9 @@ Twinkle.prod.callbacks = {
 				}
 
 				summaryText = 'Endorsing proposed deletion per [[WP:' + (params.blp ? 'BLP' : '') + (params.llm ? 'LLM' : '') + 'PROD]].';
-				text = text.replace(prod_re, text.match(prod_re) + '\n{{Proposed deletion endorsed|1=' +
-					(params.blp ? 'article is a [[WP:BLPPROD|biography of a living person with no sources]]' : '') +
-					(params.llm ? Morebits.string.formatReasonText('article is [[WP:LLMPROD|presumed to have been AI-generated]]. ' + params.req1String + ' ') : '') + Morebits.string.formatReasonText(params.reason) + '}}\n');
+				text = text.replace(prod_re, text.match(prod_re) + '\n{{Proposed deletion endorsed|1=' + (params.blp ?
+					'article is a [[WP:BLPPROD|biography of a living person with no sources]]' :
+					Morebits.string.formatReasonText(params.reason)) + '}}\n');
 
 				params.logEndorsing = true;
 			}
@@ -518,8 +422,8 @@ Twinkle.prod.callbacks = {
 		logText += namespace === 'file' ? ' ([{{fullurl:Special:Log|page=' + mw.util.wikiUrlencode(mw.config.get('wgPageName')) + '}} log]): ' : ': ';
 		if (params.logEndorsing) {
 			logText += 'endorsed ' + (params.blp ? 'BLP ' : '') + (params.llm ? 'LLM ' : '') + 'PROD. ~~~~~';
-			if (params.reason || params.llm) {
-				logText += "\n#* '''Reason''': " + (params.llm ? 'article is [[WP:LLMPROD|presumed to have been AI - generated]]. ' + params.req1String + ' ' : '') + params.reason + '\n';
+			if (params.reason) {
+				logText += "\n#* '''Reason''': " + params.reason + '\n';
 			}
 			summaryText = 'Logging endorsement of PROD nomination of [[:' + Morebits.pageNameNorm + ']].';
 		} else {
@@ -529,7 +433,7 @@ Twinkle.prod.callbacks = {
 			}
 			logText += ' ~~~~~\n';
 			if (!params.blp && params.reason) {
-				logText += "#* '''Reason''': " + Morebits.string.formatReasonForLog((params.llm ? params.req1String + ' ' : '') + params.reason) + '\n';
+				logText += "#* '''Reason''': " + Morebits.string.formatReasonForLog(params.reason) + '\n';
 			}
 			summaryText = 'Logging PROD nomination of [[:' + Morebits.pageNameNorm + ']].';
 		}
@@ -548,8 +452,6 @@ Twinkle.prod.callback.evaluate = function twinkleprodCallbackEvaluate(e) {
 		usertalk: input.notify || input.prodtype === 'prodblp',
 		blp: input.prodtype === 'prodblp',
 		llm: input.prodtype === 'llmprod',
-		llm_req1: input.llm_req1,
-		llm_link: input.llm_link,
 		reason: input.reason || '' // using an empty string here as fallback will help with prod-2.
 	};
 
