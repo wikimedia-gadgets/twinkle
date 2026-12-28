@@ -21,13 +21,17 @@ const server = http.createServer(async (request, response) => {
 
 	if (process.argv[2] !== '--no-sysop') {
 		// Pretend to be a sysop, if not one already - enables testing of sysop modules by non-sysops
-		jsCode += `if (mw.config.get('wgUserGroups').indexOf('sysop') === -1) mw.config.get('wgUserGroups').push('sysop');\n`;
+		jsCode += `if (!mw.config.get('wgUserGroups').includes('sysop')) mw.config.get('wgUserGroups').push('sysop');\n`;
 	}
 
-	const [scripts, styles] = await Promise.all([
+	const [[morebits, ...scripts], styles] = await Promise.all([
 		readFiles(jsFiles),
 		readFiles(cssFiles)
 	]);
+
+	// Keep using this copy of morebits even if another script replaces window.Morebits in the wiki env
+	jsCode += morebits + '\nconst Morebits = window.Morebits;\n';
+
 	for (let script of scripts) {
 		jsCode += script;
 	}
