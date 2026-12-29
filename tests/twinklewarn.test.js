@@ -1,6 +1,39 @@
 'use strict';
 
 describe('modules/twinklewarn', () => {
+	test('switches between linked pages, usernames and explanations independently per dialog', () => {
+		function dialog(page) {
+			const form = new Morebits.QuickForm();
+			form.append({ type: 'hidden', name: 'main_group' });
+			form.append({ type: 'hidden', name: 'sub_group' });
+			form.append({ type: 'input', name: 'article', label: 'Linked page', value: page, autocomplete: 'page' });
+			form.append({ type: 'field', name: 'reasonGroup', label: 'Information' })
+				.append({ type: 'textarea', name: 'reason' });
+			const fields = form.render().elements;
+			return {
+				article: fields.article,
+				change(group, template) {
+					fields.main_group.value = group;
+					fields.sub_group.value = template;
+					Twinkle.warn.callback.change_subcategory({ target: { form: fields } });
+				}
+			};
+		}
+		const first = dialog('First article');
+		first.change('kitchensink', 'uw-aiv');
+		expect(first.article.value).toBe('');
+		expect(first.article.getAttribute('role')).toBe('combobox');
+		first.article.value = 'Example user';
+		const second = dialog('Second article');
+		second.change('kitchensink', 'uw-username');
+		expect(second.article.hasAttribute('role')).toBe(false);
+		second.change('level1', 'uw-vandalism1');
+		expect(second.article.value).toBe('Second article');
+		expect(second.article.getAttribute('role')).toBe('combobox');
+		first.change('level1', 'uw-vandalism1');
+		expect(first.article.value).toBe('First article');
+	});
+
 	describe('getTemplateProperty', () => {
 		const templates = {
 			levels: {

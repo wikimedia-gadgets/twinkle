@@ -142,6 +142,7 @@ Twinkle.talkback.changeTarget = function(e) {
 			work_area.append({
 				type: 'input',
 				name: 'page',
+				autocomplete: { normalizeTitle: Twinkle.talkback.callbacks.normalizeTalkbackPage },
 				label: 'Page name of the discussion',
 				tooltip: "The page name where the discussion is being held. For example: 'User talk:Jimbo Wales' or Wikipedia talk:Twinkle'. Limited to all talks, Wikipedia-space, and Template-space.",
 				value: prev_page || 'User talk:' + mw.config.get('wgUserName')
