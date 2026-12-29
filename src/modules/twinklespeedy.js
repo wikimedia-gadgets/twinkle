@@ -444,6 +444,7 @@ Twinkle.speedy.data = [
 		tooltip: 'A copy, by any title, of a page that was deleted via an XfD process or Deletion review, provided that the copy is substantially identical to the deleted version. This clause does not apply to content that has been "userfied", to content undeleted as a result of Deletion review, or if the prior deletions were proposed or speedy deletions, although in this last case, other speedy deletion criteria may still apply',
 		subgroup: {
 			name: 'repost_xfd',
+			autocomplete: { namespace: 4 },
 			type: 'input',
 			label: 'Page where the deletion discussion took place:',
 			tooltip: 'Must start with "Wikipedia:"',
@@ -458,6 +459,7 @@ Twinkle.speedy.data = [
 		tooltip: 'Pages created by banned or blocked users in violation of their ban or block, and which have no substantial edits by others',
 		subgroup: {
 			name: 'banned_user',
+			autocomplete: 'user',
 			type: 'input',
 			label: 'Username of banned user (if available):',
 			tooltip: 'Should not start with "User:"'
@@ -501,6 +503,7 @@ Twinkle.speedy.data = [
 		subgroup: [
 			{
 				name: 'move_page',
+				autocomplete: 'page',
 				type: 'input',
 				label: 'Page to be moved here:'
 			},
@@ -521,6 +524,7 @@ Twinkle.speedy.data = [
 		tooltip: 'A deletion discussion (at AfD, FfD, RfD, TfD, CfD, or MfD) was closed as "delete", but the page wasn\'t actually deleted.',
 		subgroup: {
 			name: 'xfd_fullvotepage',
+			autocomplete: { namespace: 4 },
 			type: 'input',
 			label: 'Page where the deletion discussion was held:',
 			tooltip: 'Must start with "Wikipedia:"',
@@ -536,6 +540,7 @@ Twinkle.speedy.data = [
 		tooltip: 'Making way for acceptance of a draft submitted to AfC',
 		subgroup: {
 			name: 'draft_page',
+			autocomplete: { namespace: 118 },
 			type: 'input',
 			label: 'Draft to be moved here:'
 		},
@@ -549,6 +554,7 @@ Twinkle.speedy.data = [
 		tooltip: 'This only applies for a copy-and-paste page move of another page that needs to be temporarily deleted to make room for a clean page move.',
 		subgroup: {
 			name: 'copypaste_sourcepage',
+			autocomplete: 'page',
 			type: 'input',
 			label: 'Original page that was copy-pasted here:'
 		},

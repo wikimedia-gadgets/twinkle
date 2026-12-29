@@ -159,6 +159,7 @@ Twinkle.arv.callback.changeCategory = function(e) {
 			work_area.append({
 				type: 'input',
 				name: 'page',
+				autocomplete: 'page',
 				label: 'Primary linked page:',
 				tooltip: 'Leave blank to not link to the page in the report',
 				value: Twinkle.getPrefill('vanarticle') || '',
@@ -286,6 +287,7 @@ Twinkle.arv.callback.changeCategory = function(e) {
 				{
 					type: 'input',
 					name: 'sockmaster',
+					autocomplete: 'user',
 					label: 'Sockpuppeteer',
 					tooltip: 'The username of the sockpuppeteer (sockmaster) without the "User:" prefix'
 				}
@@ -309,6 +311,7 @@ Twinkle.arv.callback.changeCategory = function(e) {
 				{
 					type: 'dyninput',
 					name: 'sockpuppets',
+					autocomplete: 'user',
 					label: 'Sockpuppets',
 					sublabel: 'Sock:',
 					tooltip: 'The username of the sockpuppet without the "User:" prefix',
@@ -332,6 +335,7 @@ Twinkle.arv.callback.changeCategory = function(e) {
 			work_area.append({
 				type: 'input',
 				name: 'page',
+				autocomplete: 'page',
 				label: 'Page',
 				tooltip: 'The page being reported'
 			});
