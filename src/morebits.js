@@ -1612,6 +1612,8 @@ Morebits.Combobox = class {
 		this.options = options;
 		this.field = options.field || input;
 		this.request = 0;
+		this.isOpen = false;
+		this.lastResults = [];
 		this.position = this.position.bind(this);
 		const id = input.id + '-list';
 		$(input).attr({
@@ -1690,19 +1692,35 @@ Morebits.Combobox = class {
 		this.input.removeAttribute('aria-activedescendant');
 	}
 
-	close() {
-		this.clearResults();
+	showPopup() {
+		if (this.popup.hidden) {
+			this.popup.hidden = false;
+			this.input.setAttribute('aria-expanded', 'true');
+			window.addEventListener('scroll', this.position, true);
+			window.addEventListener('resize', this.position);
+		}
+		this.position();
+	}
+
+	hidePopup() {
 		window.removeEventListener('scroll', this.position, true);
 		window.removeEventListener('resize', this.position);
 		delete this.field.dataset.placement;
 		this.popup.hidden = true;
 		this.input.setAttribute('aria-expanded', 'false');
+	}
+
+	close() {
+		this.clearResults();
+		this.isOpen = false;
+		this.hidePopup();
 		if (this.options.onClose) {
 			this.options.onClose();
 		}
 	}
 
-	highlight(row, scroll) {
+	highlight(row, scroll, automatic = false) {
+		this.navigated = !automatic;
 		if (this.active === row) {
 			return;
 		}
@@ -1722,7 +1740,7 @@ Morebits.Combobox = class {
 		}
 	}
 
-	render(results, term) {
+	render(results, term, { pending, preferred } = {}) {
 		const { options, list, rows, status } = this;
 		status.textContent = '';
 		// Fold accents for searching, but highlight the original text.
@@ -1748,7 +1766,7 @@ Morebits.Combobox = class {
 			const heading = parent && parent.label;
 			const groupMatch = heading ? fold(heading).search(match) : -1;
 			const start = fold(option.label).search(match);
-			if (term && start < 0 && !options.search && !(options.matchGroups && groupMatch >= 0)) {
+			if (term && start < 0 && (pending || !options.search) && !(options.matchGroups && groupMatch >= 0)) {
 				return;
 			}
 			if (heading !== group) {
@@ -1778,51 +1796,60 @@ Morebits.Combobox = class {
 				selected = row;
 			}
 		});
-		if (options.freeText) {
-			// Leave Enter available for the typed value until a result is highlighted.
-			if (!rows.length) {
-				this.close();
-			}
-		} else if (rows.length) {
-			this.highlight(selected || rows[0], true);
-		} else {
+		if (!rows.length && pending) {
+			// Keep the query active so Escape can still cancel the request.
+			this.hidePopup();
+			return;
+		}
+		if (!rows.length && options.freeText) {
+			this.close();
+			return;
+		}
+		this.showPopup();
+		const previous = preferred && rows.find((row) => row.textContent === preferred);
+		if (!rows.length) {
 			status.textContent = 'No results found';
+		} else if (previous) {
+			this.highlight(previous, true);
+		} else if (!options.freeText) {
+			// Leave Enter available for free text until the user highlights a result.
+			this.highlight(selected || rows[0], true, true);
 		}
 	}
 
 	search() {
 		this.clearResults();
 		const { input, options } = this;
-		const term = input.value.trim();
+		const term = options.getTerm ? options.getTerm(input.value.trim()) : input.value.trim();
 		if (options.freeText && (!term || input.disabled || input.readOnly)) {
 			this.close();
 			return;
 		}
-		if (this.popup.hidden) {
-			this.popup.hidden = false;
-			input.setAttribute('aria-expanded', 'true');
-			window.addEventListener('scroll', this.position, true);
-			window.addEventListener('resize', this.position);
-		}
-		this.position();
+		this.isOpen = true;
 		const message = options.getMessage && options.getMessage(term);
 		if (message) {
+			this.showPopup();
 			this.status.textContent = message;
 		} else if (!options.search) {
 			this.render(options.getOptions(), term);
 		} else {
-			this.status.textContent = 'Searching…';
+			// Filter the last response during both the debounce and the API request.
+			this.render(this.lastResults, term, { pending: true });
 			const current = this.request;
 			this.timer = setTimeout(() => {
 				options.search(term).then((results) => {
 					if (current === this.request && this.field.isConnected) {
-						this.render(results, term);
+						const preferred = this.navigated && this.active && this.active.textContent;
+						this.clearResults();
+						this.lastResults = results;
+						this.render(results, term, { preferred });
 					}
 				}, () => {
-					if (current === this.request) {
+					if (current === this.request && !this.rows.length) {
 						if (options.freeText) {
 							this.close();
 						} else {
+							this.showPopup();
 							this.status.textContent = 'Incomplete or invalid search term';
 						}
 					}
@@ -1835,14 +1862,14 @@ Morebits.Combobox = class {
 		if (event.isComposing) {
 			return;
 		}
-		const { active, popup, rows, options } = this;
-		if (!popup.hidden && (event.key === 'Escape' || (event.key === 'ArrowUp' && event.altKey))) {
+		const { active, isOpen, rows, options } = this;
+		if (isOpen && (event.key === 'Escape' || (event.key === 'ArrowUp' && event.altKey))) {
 			event.preventDefault();
 			event.stopPropagation(); // Don't close the enclosing SimpleWindow.
 			this.close();
 		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			if (popup.hidden) {
+			if (!isOpen) {
 				options.open();
 			} else if (active) {
 				const next = rows.indexOf(active) + (event.key === 'ArrowDown' ? 1 : -1);
@@ -1855,9 +1882,9 @@ Morebits.Combobox = class {
 				event.preventDefault();
 				active.click();
 			}
-		} else if (event.key === 'Enter' || (event.key === ' ' && (popup.hidden || event.ctrlKey))) {
+		} else if (event.key === 'Enter' || (event.key === ' ' && (!isOpen || event.ctrlKey))) {
 			event.preventDefault();
-			if (popup.hidden) {
+			if (!isOpen) {
 				options.open();
 			} else if (active && event.key === 'Enter' && active.getAttribute('aria-selected') === 'true') {
 				// Enter confirms an existing selection. Ctrl+Space toggles it.
@@ -1963,7 +1990,7 @@ Morebits.searchableSelect = function(select, options = {}) {
 			$(field).children('.morebits-select-tag').remove();
 			Array.from(select.selectedOptions).forEach(addTag);
 		}
-		if (combo.popup.hidden || select.disabled) {
+		if (!combo.isOpen || select.disabled) {
 			combo.close();
 		} else {
 			combo.search();
@@ -1986,7 +2013,7 @@ Morebits.searchableSelect = function(select, options = {}) {
 		if (input.disabled || (event.target !== field && event.target !== input)) {
 			return;
 		}
-		if (combo.popup.hidden) {
+		if (!combo.isOpen) {
 			open();
 		} else if (event.target === field) {
 			combo.close();
@@ -1994,7 +2021,7 @@ Morebits.searchableSelect = function(select, options = {}) {
 	});
 	// Typing or pasting into a closed single select starts a fresh query.
 	input.addEventListener('beforeinput', () => {
-		if (combo.popup.hidden) {
+		if (!combo.isOpen) {
 			input.value = '';
 		}
 	});
@@ -2044,19 +2071,18 @@ Morebits.autocomplete = function(input, source) {
 		freeText: true,
 		label: input.labels[0] ? input.labels[0].textContent : input.name,
 		open: () => combo.search(),
+		getTerm: (term) => {
+			// Use the same text for filtering and lookups, including pasted wikilinks.
+			term = term.replace(/^\[\[:?([^|\]]+)(?:\|[^\]]*)?\]\]$/, '$1').replace(/_/g, ' ').trim();
+			return source === 'user' ? term.replace(/^User:/i, '').trim() : term;
+		},
 		search: (term) => {
-			// Accept pasted wikilinks, but only change the input on selection.
-			term = term.replace(/^\[\[:?([^|\]]+)(?:\|[^\]]*)?\]\]$/, '$1').trim();
 			api = api || new mw.Api({ userAgent: morebitsWikiApiUserAgent });
 			if (source === 'user') {
-				const name = term.replace(/^User:/i, '').replace(/_/g, ' ').trim();
-				if (!name) {
-					return Promise.resolve([]);
-				}
 				return api.get({
 					action: 'query',
 					list: 'allusers',
-					auprefix: mw.Title.phpCharToUpper(name.charAt(0)) + name.slice(1),
+					auprefix: mw.Title.phpCharToUpper(term.charAt(0)) + term.slice(1),
 					aulimit: 10
 				}).then((data) => data.query.allusers.map((user) => ({ label: user.name, value: user.name })));
 			}

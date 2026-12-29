@@ -57,6 +57,31 @@ describe('Morebits.autocomplete', () => {
 		expect(get).toHaveBeenCalledTimes(2);
 	});
 
+	test('filters the last response immediately and keeps the highlighted choice after reordering', async () => {
+		let finish;
+		get.mockResolvedValueOnce({ query: { allusers: [{ name: 'Ann' }, { name: 'Alex' }, { name: 'Alice' }] } })
+			.mockReturnValueOnce(new Promise((resolve) => {
+				finish = resolve;
+			}));
+		const input = setup('user');
+		await type(input, 'A');
+		input.value = 'User:al';
+		input.dispatchEvent(new Event('input'));
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(document.querySelector('[role=status]').textContent).toBe('');
+		const names = () => Array.from(document.querySelectorAll('[role=option]'), (row) => row.textContent);
+		expect(names()).toEqual(['Alex', 'Alice']);
+		expect(document.querySelector('mark').textContent).toBe('Al');
+		await jest.advanceTimersByTimeAsync(100);
+		expect(names()).toEqual(['Alex', 'Alice']);
+		key(input, 'ArrowDown');
+		finish({ query: { allusers: [{ name: 'Al' }, { name: 'Alex' }] } });
+		await jest.advanceTimersByTimeAsync(0);
+		expect(names()).toEqual(['Al', 'Alex']);
+		key(input, 'Enter');
+		expect(input.value).toBe('Alex');
+	});
+
 	test('uses a fixed namespace and can omit it from the selected value', async () => {
 		get.mockResolvedValue({ query: { prefixsearch: [{ title: 'Template:Example' }] } });
 		const input = setup({ namespace: 10, omitNamespace: true });
