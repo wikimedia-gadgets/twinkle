@@ -284,11 +284,12 @@ Morebits.QuickForm.prototype.append = function QuickFormAppend(data) {
  *      - Attributes: name, list, event
  *      - Attributes (within list): name, label, value, checked, disabled, event, subgroup
  *  - `input`: A text input box.
- *      - Attributes: name, label, value, size, placeholder, maxlength, disabled, required, readonly, event
+ *      - Attributes: name, label, value, size, placeholder, maxlength, disabled, required, readonly, event, autocomplete
+ *      - For page or username suggestions, see {@link Morebits.autocomplete}.
  *  - `number`: A number input box.
  *      - Attributes: Everything the text `input` has, as well as: min, max, step, list
  *  - `dyninput`: A set of text boxes with "Remove" buttons and an "Add" button.
- *      - Attributes: name, label, min, max, inputs, sublabel, value, size, maxlength, event
+ *      - Attributes: name, label, min, max, inputs, sublabel, value, size, maxlength, event, autocomplete
  *  - `hidden`: An invisible form field.
  *      - Attributes: name, value
  *  - `header`: A level 5 header.
@@ -674,6 +675,7 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 					// compatibility
 					label: data.sublabel || data.label,
 					name: data.name,
+					autocomplete: data.autocomplete,
 					value: data.value,
 					size: data.size
 				}]
@@ -864,6 +866,9 @@ Morebits.QuickForm.Element.prototype.compute = function QuickFormElementCompute(
 			data.className;
 	}
 	childContainer.setAttribute('id', data.id || id);
+	if (data.autocomplete && (data.type === 'input' || data.type === '_dyninput_cell')) {
+		Morebits.autocomplete(subnode, data.autocomplete);
+	}
 
 	return [node, childContainer];
 };
@@ -1629,9 +1634,28 @@ Morebits.Combobox = class {
 
 		// Keep focus in the input while choosing an option.
 		this.popup.addEventListener('mousedown', (event) => event.preventDefault());
-		input.addEventListener('blur', () => this.close());
-		input.addEventListener('input', () => this.search());
-		input.addEventListener('keydown', (event) => this.keydown(event));
+		input.addEventListener('blur', this);
+		input.addEventListener('input', this);
+		input.addEventListener('keydown', this);
+	}
+
+	handleEvent(event) {
+		if (event.type === 'blur') {
+			this.close();
+		} else if (event.type === 'keydown') {
+			this.keydown(event);
+		} else if (!this.choosing && !event.isComposing) {
+			this.search();
+		}
+	}
+
+	destroy() {
+		this.close();
+		this.input.removeEventListener('blur', this);
+		this.input.removeEventListener('input', this);
+		this.input.removeEventListener('keydown', this);
+		$(this.input).removeAttr('role autocomplete aria-autocomplete aria-expanded aria-controls spellcheck');
+		this.popup.remove();
 	}
 
 	// A fixed popup can extend beyond the scrollable dialog without moving it.
@@ -1744,7 +1768,7 @@ Morebits.Combobox = class {
 			const row = document.createElement('div');
 			row.id = list.id + '-' + rows.length;
 			row.setAttribute('role', 'option');
-			row.setAttribute('aria-selected', option.selected);
+			row.setAttribute('aria-selected', !!option.selected);
 			setLabel(row, option.label, start);
 			row.addEventListener('mousemove', () => this.highlight(row));
 			row.addEventListener('click', (event) => options.onSelect(option, event.ctrlKey || event.metaKey));
@@ -1754,7 +1778,12 @@ Morebits.Combobox = class {
 				selected = row;
 			}
 		});
-		if (rows.length) {
+		if (options.freeText) {
+			// Leave Enter available for the typed value until a result is highlighted.
+			if (!rows.length) {
+				this.close();
+			}
+		} else if (rows.length) {
 			this.highlight(selected || rows[0], true);
 		} else {
 			status.textContent = 'No results found';
@@ -1765,6 +1794,10 @@ Morebits.Combobox = class {
 		this.clearResults();
 		const { input, options } = this;
 		const term = input.value.trim();
+		if (options.freeText && (!term || input.disabled || input.readOnly)) {
+			this.close();
+			return;
+		}
 		if (this.popup.hidden) {
 			this.popup.hidden = false;
 			input.setAttribute('aria-expanded', 'true');
@@ -1782,12 +1815,16 @@ Morebits.Combobox = class {
 			const current = this.request;
 			this.timer = setTimeout(() => {
 				options.search(term).then((results) => {
-					if (current === this.request) {
+					if (current === this.request && this.field.isConnected) {
 						this.render(results, term);
 					}
 				}, () => {
 					if (current === this.request) {
-						this.status.textContent = 'Incomplete or invalid search term';
+						if (options.freeText) {
+							this.close();
+						} else {
+							this.status.textContent = 'Incomplete or invalid search term';
+						}
 					}
 				});
 			}, 100);
@@ -1810,6 +1847,13 @@ Morebits.Combobox = class {
 			} else if (active) {
 				const next = rows.indexOf(active) + (event.key === 'ArrowDown' ? 1 : -1);
 				this.highlight(rows[next] || active, true);
+			} else if (rows.length) {
+				this.highlight(event.key === 'ArrowDown' ? rows[0] : rows[rows.length - 1], true);
+			}
+		} else if (options.freeText) {
+			if (event.key === 'Enter' && active) {
+				event.preventDefault();
+				active.click();
 			}
 		} else if (event.key === 'Enter' || (event.key === ' ' && (popup.hidden || event.ctrlKey))) {
 			event.preventDefault();
@@ -1970,6 +2014,77 @@ Morebits.searchableSelect = function(select, options = {}) {
 	$(select).on('change', sync);
 	sync();
 	return input;
+};
+
+/**
+ * Suggest wiki titles or usernames while keeping the original editable input.
+ * Call again to change the source or pass false to remove suggestions.
+ *
+ * @param {HTMLInputElement} input
+ * @param {string|Object|boolean} source 'page', 'user', page options or false
+ * @param {number} [source.namespace] Restrict results to this namespace.
+ * @param {boolean} [source.omitNamespace] Insert just the main title.
+ * @param {Function} [source.normalizeTitle] Convert the query to a title before searching.
+ */
+Morebits.autocomplete = function(input, source) {
+	const previous = $(input).data('morebitsAutocomplete');
+	if (previous) {
+		previous.destroy();
+		$(input).removeData('morebitsAutocomplete');
+	}
+	if (!source) {
+		return;
+	}
+	if (!input.id) {
+		input.id = 'node_' + Morebits.QuickForm.Element.id++;
+	}
+	const { namespace, omitNamespace, normalizeTitle } = source;
+	let api;
+	const combo = new Morebits.Combobox(input, {
+		freeText: true,
+		label: input.labels[0] ? input.labels[0].textContent : input.name,
+		open: () => combo.search(),
+		search: (term) => {
+			// Accept pasted wikilinks, but only change the input on selection.
+			term = term.replace(/^\[\[:?([^|\]]+)(?:\|[^\]]*)?\]\]$/, '$1').trim();
+			api = api || new mw.Api({ userAgent: morebitsWikiApiUserAgent });
+			if (source === 'user') {
+				const name = term.replace(/^User:/i, '').replace(/_/g, ' ').trim();
+				if (!name) {
+					return Promise.resolve([]);
+				}
+				return api.get({
+					action: 'query',
+					list: 'allusers',
+					auprefix: mw.Title.phpCharToUpper(name.charAt(0)) + name.slice(1),
+					aulimit: 10
+				}).then((data) => data.query.allusers.map((user) => ({ label: user.name, value: user.name })));
+			}
+
+			const title = mw.Title.newFromText(normalizeTitle ? normalizeTitle(term) : term, namespace);
+			if (!title || title.namespace < 0 || (namespace !== undefined && title.namespace !== namespace)) {
+				return Promise.resolve([]);
+			}
+			return api.get({
+				action: 'query',
+				list: 'prefixsearch',
+				psnamespace: title.namespace,
+				pssearch: title.getMainText(),
+				pslimit: 10
+			}).then((data) => data.query.prefixsearch.map((page) => ({
+				label: page.title,
+				value: omitNamespace ? mw.Title.newFromText(page.title).getMainText() : page.title
+			})));
+		},
+		onSelect: (option) => {
+			combo.close();
+			input.value = option.value;
+			combo.choosing = true;
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			combo.choosing = false;
+		}
+	});
+	$(input).data('morebitsAutocomplete', combo);
 };
 
 /**

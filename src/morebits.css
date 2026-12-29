@@ -542,7 +542,7 @@ form.quickform input[type=submit]:enabled:hover {
 	z-index: 701;
 }
 
-/* Morebits.searchableSelect */
+/* Morebits.searchableSelect and Morebits.autocomplete */
 
 .morebits-select,
 .morebits-select-popup {
@@ -641,11 +641,13 @@ form.quickform input[type=submit]:enabled:hover {
 	color: var(--color-emphasized, #101418);
 }
 
-.morebits-select[data-placement=below] {
+.morebits-select[data-placement=below],
+form.quickform input[type=text][data-placement=below] {
 	border-radius: 4px 4px 0 0;
 }
 
-.morebits-select[data-placement=above] {
+.morebits-select[data-placement=above],
+form.quickform input[type=text][data-placement=above] {
 	border-radius: 0 0 4px 4px;
 }
 
@@ -663,6 +665,7 @@ form.quickform input[type=submit]:enabled:hover {
 	cursor: default;
 }
 
+input[data-placement=above] + .morebits-select-popup,
 .morebits-select[data-placement=above] .morebits-select-popup {
 	border-width: 1px 1px 0;
 	border-radius: 4px 4px 0 0;
