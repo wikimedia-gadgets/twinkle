@@ -123,7 +123,6 @@ Twinkle.talkback.changeTarget = function(e) {
 
 	let work_area = new Morebits.QuickForm.Element({
 		type: 'field',
-		label: 'Talkback information',
 		name: 'work_area'
 	});
 

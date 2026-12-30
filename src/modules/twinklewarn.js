@@ -112,7 +112,7 @@ Twinkle.warn.callback = function twinklewarnCallback() {
 		id: 'twinkle-warn-warning-messages'
 	});
 
-	const more = form.append({ type: 'field', name: 'reasonGroup', label: 'Warning information' });
+	const more = form.append({ type: 'field', name: 'reasonGroup' });
 	more.append({ type: 'textarea', label: 'Optional message:', name: 'reason', tooltip: 'Perhaps a reason, or that a more detailed notice must be appended' });
 
 	more.append({ type: 'div', id: 'twinklewarn-previewbox', style: 'display: none' });
