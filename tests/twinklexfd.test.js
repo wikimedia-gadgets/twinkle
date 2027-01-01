@@ -272,4 +272,59 @@ describe('modules/twinklexfd', () => {
 		});
 		// TODO: add tests for tfd, cfd, mfd, ffd, rfd
 	});
+
+	describe('changeAfdTarget', () => {
+		afterEach(() => {
+			document.body.innerHTML = '';
+		});
+
+		test('merging uses "into"', () => {
+			document.body.innerHTML = `
+				<input name="outcome" value="merging">
+				<input name="afdtarget" value="Foo">
+				<textarea name="reason">I propose '''merging''' because </textarea>`;
+			const expected = "I propose '''merging''' into [[Foo]] because ";
+			Twinkle.xfd.callbacks.changeAfdTarget();
+			expect(document.querySelector('[name="reason"]').value).toBe(expected);
+		});
+
+		test('redirecting uses "to"', () => {
+			document.body.innerHTML = `
+				<input name="outcome" value="redirecting">
+				<input name="afdtarget" value="Foo">
+				<textarea name="reason">I propose '''redirecting''' because </textarea>`;
+			const expected = "I propose '''redirecting''' to [[Foo]] because ";
+			Twinkle.xfd.callbacks.changeAfdTarget();
+			expect(document.querySelector('[name="reason"]').value).toBe(expected);
+		});
+	});
+
+	describe('addToLog', () => {
+		let logSpy;
+
+		beforeEach(() => {
+			logSpy = jest.spyOn(Morebits, 'UserspaceLogger').mockImplementation(function () {
+				this.log = jest.fn();
+			});
+			jest.spyOn(Twinkle, 'getPref').mockImplementation((name) => name === 'noLogOnXfdNomination' ? [] : true);
+			mw.config.set('wgNamespaceNumber', 14);
+			Morebits.pageNameNorm = 'Category:Foo';
+		});
+
+		afterEach(() => {
+			jest.restoreAllMocks();
+		});
+
+		test('cfm uses "into"', () => {
+			const params = { venue: 'cfd', xfdcat: 'cfm', action: 'merging', cfdtarget: 'Bar' };
+			Twinkle.xfd.callbacks.addToLog(params, null);
+			expect(logSpy.mock.instances[0].log.mock.calls[0][0]).toContain('; merging into [[:Category:Bar]]');
+		});
+
+		test('cfr uses "to"', () => {
+			const params = { venue: 'cfd', xfdcat: 'cfr', action: 'renaming', cfdtarget: 'Bar' };
+			Twinkle.xfd.callbacks.addToLog(params, null);
+			expect(logSpy.mock.instances[0].log.mock.calls[0][0]).toContain('; renaming to [[:Category:Bar]]');
+		});
+	});
 });
