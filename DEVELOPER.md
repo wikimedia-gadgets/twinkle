@@ -19,6 +19,8 @@ After the files are synced, ensure that [MediaWiki:Gadgets-definition][] contain
 
 [select2][] is also uploaded as a hidden gadget for better menus and to take advantage of the Resource Loader over the [Toolforge CDN](https://tools.wmflabs.org/cdnjs/); it is done so under the [MIT license](https://github.com/select2/select2/blob/develop/LICENSE.md). Loading via the ResourceLoader causes it to register as a nodejs/commonjs environment with `module.exports`, so a slight tweak has been made, eliminating that check. Ideally, this will be handled differently (see [external libraries](https://www.mediawiki.org/wiki/ResourceLoader/Migration_guide_for_extension_developers#Special_case_of_external_libraries) and [T108655](https://phabricator.wikimedia.org/T108655). As such, be careful when updating select2 from upstream.
 
+On testwiki only, omit `|rights=autoconfirmed` from the Twinkle line so new accounts can test the gadget. The deploy script shows this difference for testwiki but does not edit MediaWiki:Gadgets-definition. Apply the change on-wiki. Keep the requirement in `gadget.txt` for other wikis.
+
 ### Deployment using `deploy.js`
 
 [Interface administrators][intadmin] can use the deployment script to deploy updates to on-wiki gadgets. For full details, run `node deploy.js --help`.
