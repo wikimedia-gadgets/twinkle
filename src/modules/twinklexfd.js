@@ -379,15 +379,17 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 
 			// grab deletion sort categories from en-wiki
 			Morebits.wiki.getCachedJson('Wikipedia:WikiProject_Deletion_sorting/Computer-readable.json').then((delsortCategories) => {
-				const $select = $('[name="delsortCats"]');
+				const $select = $(work_area).find('[name="delsortCats"]');
 				$.each(delsortCategories, (groupname, list) => {
 					const $optgroup = $('<optgroup>').attr('label', groupname);
-					const $delsortCat = $select.append($optgroup);
+					$select.append($optgroup);
 					list.forEach((item) => {
 						const $option = $('<option>').val(item).text(item);
-						$delsortCat.append($option);
+						$optgroup.append($option);
 					});
 				});
+				// Re-run any active search now that the categories have loaded.
+				$select.trigger('change');
 			});
 
 			appendReasonBox();
@@ -399,40 +401,10 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 
 			Twinkle.makeFindSourcesDiv('#twinkle-xfd-findsources');
 
-			$(work_area).find('[name=delsortCats]')
-				.attr('data-placeholder', 'Select delsort pages')
-				.select2({
-					theme: 'default select2-morebits',
-					width: '100%',
-					matcher: Morebits.select2.matcher,
-					templateResult: Morebits.select2.highlightSearchMatches,
-					language: {
-						searching: Morebits.select2.queryInterceptor
-					},
-					// Link text to the page itself
-					templateSelection: function(choice) {
-						return $('<a>').text(choice.text).attr({
-							href: mw.util.getUrl('Wikipedia:WikiProject_Deletion_sorting/' + choice.text),
-							target: '_blank'
-						});
-					}
-				});
-
-			mw.util.addCSS(
-				// Remove black border
-				'.select2-container--default.select2-container--focus .select2-selection--multiple { border: 1px solid #aaa; }' +
-
-				// Reduce padding
-				'.select2-results .select2-results__option { padding-top: 1px; padding-bottom: 1px; }' +
-				'.select2-results .select2-results__group { padding-top: 1px; padding-bottom: 1px; } ' +
-
-				// Adjust font size
-				'.select2-container .select2-dropdown .select2-results { font-size: 13px; }' +
-				'.select2-container .selection .select2-selection__rendered { font-size: 13px; }' +
-
-				// Make the tiny cross larger
-				'.select2-selection__choice__remove { font-size: 130%; }'
-			);
+			Morebits.searchableSelect(work_area.querySelector('[name=delsortCats]'), {
+				placeholder: 'Select delsort pages',
+				getUrl: (title) => mw.util.getUrl('Wikipedia:WikiProject_Deletion_sorting/' + title)
+			});
 			break;
 
 		case 'tfd':

@@ -721,7 +721,7 @@ Twinkle.config.sections = [
 			},
 
 			// TwinkleConfig.oldSelect (boolean)
-			// if true, use the native select menu rather the select2-based one
+			// Use the native select menu when enabled.
 			{
 				name: 'oldSelect',
 				label: 'Use the non-searchable classic select menu',
