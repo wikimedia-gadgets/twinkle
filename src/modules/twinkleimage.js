@@ -17,7 +17,7 @@ Twinkle.image = function twinkleimage() {
 };
 
 Twinkle.image.callback = function twinkleimageCallback() {
-	const Window = new Morebits.SimpleWindow(600, 330);
+	const Window = new Morebits.SimpleWindow(600, 360);
 	Window.setTitle('File for dated speedy deletion');
 	Window.setScriptName('Twinkle');
 	Window.addFooterLink('Speedy deletion policy', 'WP:CSD#Files');
@@ -39,7 +39,11 @@ Twinkle.image.callback = function twinkleimageCallback() {
 		]
 	}
 	);
-	const field = form.append({
+	const scrollbox = form.append({
+		type: 'div',
+		className: 'morebits-scrollbox'
+	});
+	const field = scrollbox.append({
 		type: 'field',
 		label: 'Type of action wanted'
 	});

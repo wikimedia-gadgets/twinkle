@@ -1296,6 +1296,7 @@ Twinkle.config.listDialog.addRow = function twinkleconfigListDialogAddRow($dlgta
 			$('<td>').append(
 				$('<button>')
 					.attr('type', 'button')
+					.addClass('morebits-secondary')
 					.on('click', () => {
 						$contenttr.remove();
 					})
@@ -1304,13 +1305,13 @@ Twinkle.config.listDialog.addRow = function twinkleconfigListDialogAddRow($dlgta
 			$('<td>').append(
 				$valueInput = $('<input>')
 					.attr('type', 'text')
-					.addClass('twinkle-config-customlist-value')
+					.addClass('morebits-text twinkle-config-customlist-value')
 					.css('width', '97%')
 			),
 			$('<td>').append(
 				$labelInput = $('<input>')
 					.attr('type', 'text')
-					.addClass('twinkle-config-customlist-label')
+					.addClass('morebits-text twinkle-config-customlist-label')
 					.css('width', '98%')
 			)
 		)
@@ -1341,8 +1342,8 @@ Twinkle.config.listDialog.display = function twinkleconfigListDialogDisplay(e) {
 			$('<table>')
 				.addClass('wikitable')
 				.css({
-					margin: '1.4em 1em',
-					width: 'auto'
+					margin: 0,
+					width: '100%'
 				})
 				.append(
 					$dlgtbody = $('<tbody>').append(
@@ -1367,6 +1368,7 @@ Twinkle.config.listDialog.display = function twinkleconfigListDialogDisplay(e) {
 										.text('Add')
 										.css('min-width', '8em')
 										.attr('type', 'button')
+										.addClass('morebits-secondary')
 										.on('click', () => {
 											Twinkle.config.listDialog.addRow($dlgtbody);
 										})

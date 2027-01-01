@@ -70,7 +70,7 @@ Twinkle.protect.callback = function twinkleprotectCallback() {
 		]
 	});
 
-	form.append({ type: 'field', label: 'Preset', name: 'field_preset' });
+	form.append({ type: 'field', name: 'field_preset' });
 	form.append({ type: 'field', label: '1', name: 'field1' });
 	form.append({ type: 'field', label: '2', name: 'field2' });
 
@@ -322,7 +322,7 @@ Twinkle.protect.callback.changeAction = function twinkleprotectCallbackChangeAct
 
 	switch (e.target.values) {
 		case 'protect':
-			field_preset = new Morebits.QuickForm.Element({ type: 'field', label: 'Preset', name: 'field_preset' });
+			field_preset = new Morebits.QuickForm.Element({ type: 'field', name: 'field_preset' });
 			field_preset.append({
 				type: 'select',
 				name: 'category',
