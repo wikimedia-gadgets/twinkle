@@ -327,6 +327,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 			work_area.append({
 				name: 'afdtarget',
 				type: 'input',
+				autocomplete: 'page',
 				label: 'Target page:',
 				tooltip: 'Target page for the redirect or merge.',
 				event: Twinkle.xfd.callbacks.changeAfdTarget
@@ -421,6 +422,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 						tfdtarget = new Morebits.QuickForm.Element({
 							name: 'tfdtarget',
 							type: 'input',
+							autocomplete: { namespace: templateOrModule === 'module' ? 828 : 10, omitNamespace: true },
 							label: 'Other ' + templateOrModule + ' to be merged:',
 							tooltip: 'Required. Should not include the ' + Morebits.string.toUpperCaseFirstChar(templateOrModule) + ': namespace prefix.',
 							required: true
@@ -566,6 +568,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 						} else {
 							Morebits.QuickForm.setElementLabel(cfdtarget, 'Target category: ');
 						}
+						Morebits.autocomplete(cfdtarget, { namespace: value === 'cfc' ? 0 : 14, omitNamespace: true });
 						// add/remove extra input box
 						if (value === 'cfs') {
 							if (cfdtarget2) {
@@ -576,7 +579,9 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 								cfdtarget2.setAttribute('name', 'cfdtarget2');
 								cfdtarget2.setAttribute('type', 'text');
 								cfdtarget2.setAttribute('required', 'true');
+								cfdtarget2.setAttribute('aria-label', 'Second target category');
 								cfdtarget.parentNode.appendChild(cfdtarget2);
+								Morebits.autocomplete(cfdtarget2, { namespace: 14, omitNamespace: true });
 							}
 						} else {
 							$(cfdtarget2).prop('disabled', true);
@@ -584,6 +589,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 						}
 					} else { // Update stub template label
 						Morebits.QuickForm.setElementLabel(cfdtarget, 'Target stub template: ');
+						Morebits.autocomplete(cfdtarget, { namespace: 10, omitNamespace: true });
 					}
 				},
 				list: isCategory ? [

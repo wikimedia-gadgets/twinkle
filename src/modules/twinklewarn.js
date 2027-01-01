@@ -100,6 +100,7 @@ Twinkle.warn.callback = function twinklewarnCallback() {
 	form.append({
 		type: 'input',
 		name: 'article',
+		autocomplete: 'page',
 		label: 'Linked page',
 		value: Twinkle.getPrefill('vanarticle') || '',
 		tooltip: 'A page can be linked within the notice, perhaps because it was a revert to said page that dispatched this notice. Leave empty for no page to be linked.'
@@ -1436,7 +1437,6 @@ Twinkle.warn.getTemplateProperty = function(templates, templateName, propertyNam
 };
 
 // Used repeatedly below across menu rebuilds
-Twinkle.warn.prev_article = null;
 Twinkle.warn.prev_reason = null;
 Twinkle.warn.talkpageObj = null;
 
@@ -1652,26 +1652,22 @@ Twinkle.warn.callback.change_subcategory = function twinklewarnCallbackChangeSub
 	};
 
 	const hasLevel = ['singlenotice', 'singlewarn', 'singlecombined', 'kitchensink'].includes(selected_main_group);
-	if (hasLevel) {
-		if (notLinkedArticle[selected_template]) {
-			if (Twinkle.warn.prev_article === null) {
-				Twinkle.warn.prev_article = e.target.form.article.value;
-			}
-			e.target.form.article.notArticle = true;
-			e.target.form.article.value = '';
-
-			// change form labels according to the warning selected
-			Morebits.QuickForm.setElementTooltipVisibility(e.target.form.article, false);
-			Morebits.QuickForm.overrideElementLabel(e.target.form.article, notLinkedArticle[selected_template]);
-		} else if (e.target.form.article.notArticle) {
-			if (Twinkle.warn.prev_article !== null) {
-				e.target.form.article.value = Twinkle.warn.prev_article;
-				Twinkle.warn.prev_article = null;
-			}
-			e.target.form.article.notArticle = false;
-			Morebits.QuickForm.setElementTooltipVisibility(e.target.form.article, true);
-			Morebits.QuickForm.resetElementLabel(e.target.form.article);
+	const article = e.target.form.article;
+	if (hasLevel && notLinkedArticle[selected_template]) {
+		if (article.previousPage === undefined) {
+			article.previousPage = article.value;
 		}
+		article.value = '';
+		Morebits.QuickForm.setElementTooltipVisibility(article, false);
+		Morebits.QuickForm.overrideElementLabel(article, notLinkedArticle[selected_template]);
+		// uw-username asks for an explanation of the policy violation.
+		Morebits.autocomplete(article, selected_template === 'uw-username' ? false : 'user');
+	} else if (article.previousPage !== undefined) {
+		article.value = hideLinkedPage ? '' : article.previousPage;
+		delete article.previousPage;
+		Morebits.QuickForm.setElementTooltipVisibility(article, true);
+		Morebits.QuickForm.resetElementLabel(article);
+		Morebits.autocomplete(article, 'page');
 	}
 
 	// add big red notice, warning users about how to use {{uw-[coi-]username}} appropriately

@@ -364,6 +364,9 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
   {
     "label": "G4: Recreation of material deleted via a deletion discussion",
     "subgroup": {
+      "autocomplete": {
+        "namespace": 4,
+      },
       "label": "Page where the deletion discussion took place:",
       "name": "repost_xfd",
       "size": 60,
@@ -376,6 +379,7 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
   {
     "label": "G5: Created by a banned or blocked user",
     "subgroup": {
+      "autocomplete": "user",
       "label": "Username of banned user (if available):",
       "name": "banned_user",
       "tooltip": "Should not start with "User:"",
@@ -442,6 +446,7 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
     "label": "G6: Move",
     "subgroup": [
       {
+        "autocomplete": "page",
         "label": "Page to be moved here:",
         "name": "move_page",
         "type": "input",
@@ -460,6 +465,9 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
     "hideWhenMultiple": true,
     "label": "G6: XfD",
     "subgroup": {
+      "autocomplete": {
+        "namespace": 4,
+      },
       "label": "Page where the deletion discussion was held:",
       "name": "xfd_fullvotepage",
       "size": 40,
@@ -473,6 +481,9 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
     "hideWhenMultiple": true,
     "label": "G6: AfC move",
     "subgroup": {
+      "autocomplete": {
+        "namespace": 118,
+      },
       "label": "Draft to be moved here:",
       "name": "draft_page",
       "type": "input",
@@ -484,6 +495,7 @@ exports[`modules/twinklespeedy Twinkle.speedy global variables Should match snap
     "hideWhenMultiple": true,
     "label": "G6: Copy-and-paste page move",
     "subgroup": {
+      "autocomplete": "page",
       "label": "Original page that was copy-pasted here:",
       "name": "copypaste_sourcepage",
       "type": "input",

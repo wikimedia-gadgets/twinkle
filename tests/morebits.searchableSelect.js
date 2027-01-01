@@ -151,12 +151,31 @@ describe('Morebits.searchableSelect', () => {
 		await Promise.resolve();
 		expect(results()).toEqual(['Abc']);
 		search('Next');
+		expect(input.getAttribute('aria-expanded')).toBe('false');
+		expect(document.querySelector('[role=status]').textContent).toBe('');
 		jest.advanceTimersByTime(100);
-		key('Escape');
+		expect(key('Escape').defaultPrevented).toBe(true);
 		requests.Next(['Next']);
 		await Promise.resolve();
 		expect(results()).toEqual([]);
 		expect(input.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	test('allows choosing a filtered page while waiting and after a failed refresh', async () => {
+		jest.useFakeTimers();
+		const lookup = jest.fn().mockResolvedValueOnce(['Car', 'Cat']).mockRejectedValueOnce(new Error());
+		setup({ search: lookup }, true);
+		search('Ca');
+		await jest.advanceTimersByTimeAsync(100);
+		search('Cat');
+		expect(results()).toEqual(['Cat']);
+		await jest.advanceTimersByTimeAsync(100);
+		expect(results()).toEqual(['Cat']);
+		search('Car');
+		key('Enter');
+		await jest.advanceTimersByTimeAsync(100);
+		expect(lookup).toHaveBeenCalledTimes(2);
+		expect($(select).val()).toEqual(['Car']);
 	});
 
 	test('handles failed page searches, reuses existing options and enforces the page limit', async () => {

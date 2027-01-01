@@ -881,6 +881,7 @@ Twinkle.tag.article.tagList = {
 			subgroup: [
 				{
 					name: 'histmergeOriginalPage',
+					autocomplete: 'page',
 					parameter: 'originalpage',
 					type: 'input',
 					label: 'Other article:',

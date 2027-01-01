@@ -151,6 +151,7 @@ Twinkle.welcome.callback = function twinklewelcomeCallback(uid) {
 	form.append({
 		type: 'input',
 		name: 'article',
+		autocomplete: 'page',
 		label: '* Linked article (if supported by template):',
 		value: Twinkle.getPrefill('vanarticle') || '',
 		tooltip: 'An article might be linked from within the welcome if the template supports it. Leave empty for no article to be linked.  Templates that support a linked article are marked with an asterisk.'
