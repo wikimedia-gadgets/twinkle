@@ -791,7 +791,7 @@ Twinkle.xfd.callbacks = {
 				if ($outcome.val() === 'redirecting') {
 					$reason.val(`I propose '''redirecting''' to [[${$afdTarget.val()}]] because `);
 				} else if ($outcome.val() === 'merging') {
-					$reason.val(`I propose '''merging''' to [[${$afdTarget.val()}]] because `);
+					$reason.val(`I propose '''merging''' into [[${$afdTarget.val()}]] because `);
 				}
 			// Target is blank
 			} else {
@@ -1117,7 +1117,8 @@ Twinkle.xfd.callbacks = {
 				appendText += ' (' + utils.toTLACase(params.xfdcat) + ')';
 				if (params.cfdtarget) {
 					const categoryOrTemplate = params.xfdcat.charAt(0) === 's' ? 'Template:' : ':Category:';
-					appendText += '; ' + params.action + ' to [[' + categoryOrTemplate + params.cfdtarget + ']]';
+					const preposition = params.xfdcat === 'cfm' ? 'into' : 'to';
+					appendText += '; ' + params.action + ' ' + preposition + ' [[' + categoryOrTemplate + params.cfdtarget + ']]';
 					if (params.xfdcat === 'cfs' && params.cfdtarget2) {
 						appendText += ', [[' + categoryOrTemplate + params.cfdtarget2 + ']]';
 					}
