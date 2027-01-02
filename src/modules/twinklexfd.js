@@ -1235,6 +1235,16 @@ Twinkle.xfd.callbacks = {
 				}
 			}
 
+			// Check for speedy deletion-related templates. Twinkle can't remove them if the page is protected.
+			const textNoSd = text.replace(/\{\{\s*(db(-\w*)?|delete|(?:hang|hold)[- ]?on)\s*(\|(?:\{\{[^{}]*\}\}|[^{}])*)?\}\}\s*/ig, '');
+			if (text !== textNoSd && pageobj.canEdit()) {
+				if (!confirm('A speedy deletion tag was found on this article. It will be removed if you continue, since the article will be discussed instead.  \nClick OK to continue, or Cancel to abandon your nomination.')) {
+					statelem.error('Article already tagged for speedy deletion, and you chose to abort');
+					return;
+				}
+				text = textNoSd;
+			}
+
 			// Now we know we want to go ahead with it, trigger the other AJAX requests
 
 			// Mark the page as curated/patrolled, if wanted
@@ -1284,11 +1294,6 @@ Twinkle.xfd.callbacks = {
 			if (pageobj.canEdit()) {
 				// Remove some tags that should always be removed on AfD.
 				text = text.replace(/\{\{\s*(dated prod|dated prod blp|Prod (?:blp|llm)\/dated|Proposed deletion\/dated|prod2|Proposed deletion endorsed|Userspace draft)\s*(\|(?:\{\{[^{}]*\}\}|[^{}])*)?\}\}\s*/ig, '');
-				// Then, test if there are speedy deletion-related templates on the article.
-				const textNoSd = text.replace(/\{\{\s*(db(-\w*)?|delete|(?:hang|hold)[- ]?on)\s*(\|(?:\{\{[^{}]*\}\}|[^{}])*)?\}\}\s*/ig, '');
-				if (text !== textNoSd && confirm('A speedy deletion tag was found on this page. Should it be removed?')) {
-					text = textNoSd;
-				}
 
 				// Insert tag after short description or any hatnotes
 				const wikipage = new Morebits.wikitext.Page(text);

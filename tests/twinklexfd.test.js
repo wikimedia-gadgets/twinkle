@@ -299,6 +299,65 @@ describe('modules/twinklexfd', () => {
 		});
 	});
 
+	describe('taggingArticle', () => {
+		let pageobj, statelem, pageSpy;
+
+		beforeEach(() => {
+			statelem = { error: jest.fn() };
+			pageobj = {
+				getPageText: () => '{{Db-g11}}\nFoo is a company.',
+				getCallbackParameters: () => ({ outcome: 'deletion', number: '', discussionpage: 'Wikipedia:Articles for deletion/Foo' }),
+				getStatusElement: () => statelem,
+				exists: () => true,
+				canEdit: () => true,
+				getLoadTime: () => '2027-01-02T00:00:00Z',
+				triage: jest.fn(),
+				setPageText: jest.fn(),
+				setEditSummary: jest.fn(),
+				setWatchlist: jest.fn(),
+				setCreateOption: jest.fn(),
+				save: jest.fn()
+			};
+			pageSpy = jest.spyOn(Morebits.wiki, 'Page').mockImplementation(function () {
+				this.setCallbackParameters = jest.fn();
+				this.setFollowRedirect = jest.fn();
+				this.load = jest.fn();
+			});
+			jest.spyOn(Twinkle, 'getPref').mockReturnValue(true);
+			jest.spyOn(Twinkle.xfd.callbacks, 'addToLog').mockImplementation(() => {});
+			window.confirm = jest.fn();
+		});
+
+		afterEach(() => {
+			jest.restoreAllMocks();
+		});
+
+		test('removes the speedy deletion tag if the user continues', () => {
+			window.confirm.mockReturnValue(true);
+			const expected = '{{subst:afd|help=off}}\nFoo is a company.';
+			Twinkle.xfd.callbacks.afd.taggingArticle(pageobj);
+			expect(pageobj.setPageText).toHaveBeenCalledWith(expected);
+			expect(pageobj.save).toHaveBeenCalledTimes(1);
+		});
+
+		test('makes no edits if the user cancels', () => {
+			window.confirm.mockReturnValue(false);
+			Twinkle.xfd.callbacks.afd.taggingArticle(pageobj);
+			expect(statelem.error).toHaveBeenCalledTimes(1);
+			expect(pageobj.triage).not.toHaveBeenCalled();
+			expect(pageSpy).not.toHaveBeenCalled();
+			expect(Twinkle.xfd.callbacks.addToLog).not.toHaveBeenCalled();
+			expect(pageobj.save).not.toHaveBeenCalled();
+		});
+
+		test('does not ask if there is no speedy deletion tag', () => {
+			pageobj.getPageText = () => 'Foo is a company.';
+			Twinkle.xfd.callbacks.afd.taggingArticle(pageobj);
+			expect(window.confirm).not.toHaveBeenCalled();
+			expect(pageobj.save).toHaveBeenCalledTimes(1);
+		});
+	});
+
 	describe('addToLog', () => {
 		let logSpy;
 
