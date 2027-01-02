@@ -195,7 +195,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=delete|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, deletion, nth nomination', () => {
@@ -207,7 +207,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|order=&#32; (4th nomination)|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=delete|nom=NovemTest110 (4th nomination)}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, merging, 1st nomination, blank target', () => {
@@ -219,7 +219,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|outcome=merging|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=merge|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, merging, 1st nomination, with target', () => {
@@ -231,7 +231,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|outcome=merging|target=Testing 123|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=merge|1=Testing 123|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, redirecting, 1st nomination, blank target', () => {
@@ -243,7 +243,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|outcome=redirecting|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=redirect|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, redirecting, 1st nomination, with target', () => {
@@ -255,7 +255,7 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|outcome=redirecting|target=Testing 123|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=redirect|1=Testing 123|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
 		test('afd, draftification, 1st nomination', () => {
@@ -267,10 +267,32 @@ describe('modules/twinklexfd', () => {
 			};
 			mw.config.set('wgNamespaceNumber', 0);
 			Morebits.pageNameNorm = 'NovemTest110';
-			const expected = '\n{{subst:afd notice|outcome=draftification|1=NovemTest110}} ~~~~';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=draft|nom=NovemTest110}} ~~~~';
 			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
 		});
-		// TODO: add tests for tfd, cfd, mfd, ffd, rfd
+		test('afd, merging, nth nomination, target with an equals sign', () => {
+			const params = {
+				venue: 'afd',
+				outcome: 'merging',
+				afdtarget: 'E=mc2',
+				numbering: ' (2nd nomination)'
+			};
+			mw.config.set('wgNamespaceNumber', 0);
+			Morebits.pageNameNorm = 'NovemTest110';
+			const expected = '\n{{subst:afd notice|page=NovemTest110|action=merge|1=E=mc2|nom=NovemTest110 (2nd nomination)}} ~~~~';
+			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
+		});
+		test('mfd, nth nomination', () => {
+			const params = {
+				venue: 'mfd',
+				numbering: ' (2nd nomination)'
+			};
+			mw.config.set('wgNamespaceNumber', 4);
+			Morebits.pageNameNorm = 'Wikipedia:NovemTest110';
+			const expected = '\n{{subst:mfd notice|order=&#32; (2nd nomination)|1=Wikipedia:NovemTest110}} ~~~~';
+			expect(Twinkle.xfd.callbacks.generateUserTalkNoticeWikitext(params)).toBe(expected);
+		});
+		// TODO: add tests for tfd, cfd, ffd, rfd
 	});
 
 	describe('changeAfdTarget', () => {

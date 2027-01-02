@@ -1040,17 +1040,24 @@ Twinkle.xfd.callbacks = {
 		// For grep: Afd notice, Mfd notice, Tfd notice, Cfd notice, Ffd notice, Rfd notice
 		let notifytext = '\n{{subst:' + params.venue + ' notice';
 		const templateNamespace = 10;
+		const afdNoticeActions = {
+			deletion: 'delete',
+			merging: 'merge',
+			redirecting: 'redirect',
+			draftification: 'draft'
+		};
 		// Venue-specific parameters
 		switch (params.venue) {
 			case 'afd':
-				notifytext += params.outcome !== 'deletion' ? '|outcome=' + params.outcome : '';
-				notifytext += params.afdtarget ? '|target=' + params.afdtarget : '';
+				notifytext += '|page=' + Morebits.pageNameNorm;
+				notifytext += '|action=' + afdNoticeActions[params.outcome];
+				// Write 1= explicitly, in case the title contains an equals sign
+				notifytext += params.afdtarget ? '|1=' + params.afdtarget : '';
+				notifytext += '|nom=' + Morebits.pageNameNorm + params.numbering;
+				return notifytext + '}} ~~~~';
+			case 'mfd':
 				// Tell the template to add " (Xnd nomination)" to the XFD title, if needed.
 				// The &#32; (HTML space character) is needed to overcome MediaWiki's parameter auto-trim.
-				notifytext += params.numbering !== '' ? '|order=&#32;' + params.numbering : '';
-				break;
-			case 'mfd':
-				// tell the template to add " (Xnd nomination)" to the XFD title, if needed
 				notifytext += params.numbering !== '' ? '|order=&#32;' + params.numbering : '';
 				break;
 			case 'tfd':
