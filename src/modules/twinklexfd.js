@@ -2228,10 +2228,41 @@ Twinkle.xfd.insertRMTR = function(pageWikitext, wikitextToInsert) {
 	return pageWikitext.replace(placementRE, '\n' + wikitextToInsert + '\n\n$1');
 };
 
+/**
+ * Check whether an AfD target page is in a namespace that AfD allows for that outcome.
+ *
+ * @param {string} outcome 'merging' or 'redirecting'
+ * @param {string} afdtarget Page title
+ * @return {string} An error message, or an empty string if the target is fine
+ */
+Twinkle.xfd.getAfdTargetError = function twinklexfdGetAfdTargetError(outcome, afdtarget) {
+	const mainNamespace = 0;
+	const draftNamespace = 118;
+	const title = mw.Title.newFromUserInput(afdtarget);
+	if (!title) {
+		return `"${afdtarget}" is not a valid page title.`;
+	}
+	if (outcome === 'merging' && ![mainNamespace, draftNamespace].includes(title.getNamespaceId())) {
+		return 'The target of a merge must be an article or a draft.';
+	}
+	if (outcome === 'redirecting' && title.getNamespaceId() !== mainNamespace) {
+		return 'The target of a redirect must be an article.';
+	}
+	return '';
+};
+
 Twinkle.xfd.callback.evaluate = function(e) {
 	const form = e.target;
 
 	const params = Morebits.QuickForm.getInputData(form);
+
+	if (params.venue === 'afd' && params.afdtarget) {
+		const afdTargetError = Twinkle.xfd.getAfdTargetError(params.outcome, params.afdtarget);
+		if (afdTargetError) {
+			alert(afdTargetError);
+			return;
+		}
+	}
 
 	Morebits.SimpleWindow.setButtonsEnabled(false);
 	Morebits.Status.init(form);

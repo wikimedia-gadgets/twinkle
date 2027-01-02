@@ -299,6 +299,22 @@ describe('modules/twinklexfd', () => {
 		});
 	});
 
+	describe('getAfdTargetError', () => {
+		test.each([
+			['merging', 'Foo', ''],
+			['merging', 'Draft:Foo', ''],
+			['merging', 'Help:Foo', 'The target of a merge must be an article or a draft.'],
+			['merging', 'Talk:Foo', 'The target of a merge must be an article or a draft.'],
+			['merging', 'Help:', '"Help:" is not a valid page title.'],
+			['redirecting', 'Foo', ''],
+			['redirecting', 'Foo#Section', ''],
+			['redirecting', 'Draft:Foo', 'The target of a redirect must be an article.'],
+			['redirecting', 'Help:Foo', 'The target of a redirect must be an article.']
+		])('%s, %s', (outcome, afdtarget, expected) => {
+			expect(Twinkle.xfd.getAfdTargetError(outcome, afdtarget)).toBe(expected);
+		});
+	});
+
 	describe('addToLog', () => {
 		let logSpy;
 
