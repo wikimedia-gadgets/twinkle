@@ -1295,6 +1295,14 @@ Twinkle.warn.messages = {
 			label: 'Affiliate marketing',
 			summary: 'Warning: Affiliate marketing'
 		},
+		'uw-agent': {
+			label: 'Using an AI agent without approval',
+			summary: 'Warning: Unapproved AI agent'
+		},
+		'uw-agent-autonomous': {
+			label: 'Autonomous AI agent editing without approval',
+			summary: 'Warning: Autonomous AI agent'
+		},
 		'uw-attack': {
 			label: 'Creating attack pages',
 			summary: 'Warning: Creating attack pages',
