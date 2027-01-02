@@ -320,7 +320,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 			work_area.append({
 				type: 'select',
 				name: 'outcome',
-				label: 'Desired outcome:',
+				label: 'Proposed action:',
 				event: Twinkle.xfd.callbacks.changeAfdOutcome,
 				list: [
 					{ label: 'Delete', value: 'deletion' },
@@ -333,7 +333,7 @@ Twinkle.xfd.callback.change_category = function twinklexfdCallbackChangeCategory
 			work_area.append({
 				name: 'afdtarget',
 				type: 'input',
-				label: 'Target page:',
+				label: 'Target page:', // Replaced by changeAfdOutcome() when this is unhidden
 				tooltip: 'Target page for the redirect or merge.',
 				event: Twinkle.xfd.callbacks.changeAfdTarget
 			});
@@ -811,9 +811,11 @@ Twinkle.xfd.callbacks = {
 		$afdTarget.val('');
 		if ($outcome.val() === 'redirecting') {
 			$reason.val("I propose '''redirecting''' because ");
+			Morebits.QuickForm.setElementLabel($afdTarget[0], 'Redirect to this article:');
 			$afdTarget.parent().show();
 		} else if ($outcome.val() === 'merging') {
 			$reason.val("I propose '''merging''' because ");
+			Morebits.QuickForm.setElementLabel($afdTarget[0], 'Merge into this article:');
 			$afdTarget.parent().show();
 		} else if ($outcome.val() === 'draftification') {
 			$reason.val("I propose '''draftifying''' because ");
