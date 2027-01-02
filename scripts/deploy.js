@@ -7,6 +7,7 @@ const chalk = require('chalk');
 const { createTwoFilesPatch } = require('diff');
 const fs = require('fs-extra');
 const simpleGit = require('simple-git');
+const getGadgetDefinition = require('./gadget-definition');
 
 program
     .description('Deploy Twinkle gadget files to MediaWiki')
@@ -327,8 +328,7 @@ async function main() {
 
     // If deploying to MediaWiki:Gadgets-definition, check gadget definition file
     if (conf.base === 'MediaWiki:Gadget-') {
-		const gadgetDefFile = path.join(repoRoot, 'gadget.txt');
-		const localGadgetDef = await fs.readFile(gadgetDefFile, 'utf8');
+		const localGadgetDef = await getGadgetDefinition(apiUrl);
 		let numLines = localGadgetDef.split('\n').filter(Boolean).length;
         let wikiGadgetDef = '';
         try {
