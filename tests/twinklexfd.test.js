@@ -299,6 +299,24 @@ describe('modules/twinklexfd', () => {
 		});
 	});
 
+	describe('changeAfdOutcome', () => {
+		afterEach(() => {
+			document.body.innerHTML = '';
+		});
+
+		test.each([
+			['merging', 'Merge into this article:'],
+			['redirecting', 'Redirect to this article:']
+		])('%s changes the label of the target field', (outcome, expected) => {
+			document.body.innerHTML = `
+				<input name="outcome" value="${ outcome }">
+				<div><label>Target page:</label><input name="afdtarget"></div>
+				<textarea name="reason"></textarea>`;
+			Twinkle.xfd.callbacks.changeAfdOutcome();
+			expect(document.querySelector('label').textContent).toBe(expected);
+		});
+	});
+
 	describe('addToLog', () => {
 		let logSpy;
 
